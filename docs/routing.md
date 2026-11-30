@@ -107,15 +107,22 @@ shared/config ──→ shared/lib/router   (не наоборот)
 ```ts
 type TAccess = 'protected' | 'guest' | 'public';
 
+type TPageRouteMenu = {
+  label: string;
+};
+
 type TPageRoute = {
   path: string;
   access: TAccess;
-  menu?: { label: string };   // есть поле = пункт меню
+  menu?: TPageRouteMenu;   // есть поле = пункт меню
+  redirectTo?: never;
 };
 
 type TRedirectRoute = {
   path: string;
   redirectTo: string;         // имя маршрута; проверка имени — шаг I
+  access?: never;
+  menu?: never;
 };
 
 type TRoute = TPageRoute | TRedirectRoute;
@@ -178,8 +185,8 @@ type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
 - [x] `TKey<C>`, `TPageKey<C>` — имена маршрутов и страниц; `pages.config`:
   `Record<TPageKey<typeof routes>, ComponentType>`
 - [x] `TAccessContext`
-- [x] `TGuard<C>` — `(ctx, route: TPageRoute) => TPageKey<C> | null`; `TCreateGuard<C>` — фабрика
-  guard'а по цели редиректа
+- [x] `TGuard<C>` — `(ctx, route: TPageRoute) => TPageKey<C> | null`; `TCreateGuard` —
+  `<C extends TRouterConfig>(redirectTo: TPageKey<C>) => TGuard<C>` (фабрика guard'а по цели редиректа)
 - [x] `TCheckAccess` — `<C extends TRouterConfig>(guards, accessContext, route) => TPageKey<C> | null`
   (решает первый сработавший guard; порядок в `guards.config` = приоритет), guards — `readonly TGuard<C>[]`
 - [x] Проверка `redirectTo` — **заменена unit-тестом валидности конфига** (шаг кода): каждый
@@ -210,7 +217,10 @@ type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
 ### Решения по типам
 
 - **Где стоит дженерик.** `Config` фиксируется при вызове фабрики, `RouteName` — при каждом
-  вызове `buildPath`.
+  вызове `buildPath`. Для самостоятельных утилит и фабрик гардов (`TCheckAccess`, `TCreateGuard`,
+  `TGetMenuItems`, `TCreateBuildPath`) `<Config extends TRouterConfig>` ставится на уровне сигнатуры
+  функции (после `=`), чтобы вывод работал при вызове и отложенные условные типы не схлопывались
+  в `never` на базовом типе.
 - **Обязательность параметров — через rest-аргумент с кортежем:** нет параметров → `[]`, есть →
   `[params: Record<…>]`. Проверка на пустоту — `[X] extends [never]` (кортеж отключает
   распределение условного типа).
@@ -299,5 +309,13 @@ type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
 - Реализован `shared/lib/router/helpers/checkAccess.ts`. Поправлена позиция дженерика в
   `TCheckAccess`: `<Config extends TRouterConfig>` перенесён на уровень сигнатуры функции (после `=`),
   чтобы TS выводил `Config` из аргумента `guards`, а возвращаемый тип не схлопывался в `never | null`.
-- **Осталось по ядру и тестам:** `getMenuItems.ts`, `requireAuth.ts`, `guestOnly.ts`, актуальный
-  конфиг в `shared/config/router.config.ts` и unit-тесты на ядро и валидность конфига.
+
+### Сессия 30.11.2026
+- Реализован `shared/lib/router/helpers/getMenuItems.ts` с локальным type guard `isPageKey` на уровне
+  модуля (без `as` и `unknown`).
+- Обновлён `TCreateGuard` в `router.type.ts`: `<Config extends TRouterConfig>` перенесён на уровень
+  сигнатуры функции (после `=`), чтобы фабрики guards не зависели от импорта конкретного `routes`.
+- Реализован `requireAuth.ts` и barrel-файл `index.ts` без привязки к конфигу приложения (уточнить
+  расположение папки `guards/` внутри `shared/lib/router/guards/`).
+- **Осталось по ядру и тестам:** `guestOnly.ts`, актуальный конфиг в `shared/config/router.config.ts`
+  под все маршруты ТЗ и unit-тесты на ядро и валидность конфига.
