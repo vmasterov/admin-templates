@@ -35,7 +35,7 @@ export type TGuard<Config extends TRouterConfig> = (
   route: TPageRoute,
 ) => TPageKey<Config> | null;
 
-export type TCreateGuard<Config extends TRouterConfig> = (
+export type TCreateGuard = <Config extends TRouterConfig>(
   redirectTo: TPageKey<Config>,
 ) => TGuard<Config>;
 
