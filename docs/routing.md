@@ -54,7 +54,7 @@
 app/
   config/
     pages.config.ts      имя маршрута → компонент страницы (Record<RouteName, Component>)
-    guards.config.ts     политика доступа: [requireAuth('login'), guestOnly('articles')]
+    guards.config.ts     политика доступа: [guestOnly<typeof routes>('articles'), requireAuth<typeof routes>('login')]
   layout/layout.tsx      шапка + сайдбар
   adapters/routerAdapter.ts  конфиг + страницы → формат библиотеки; вызов checkAccess
 pages/                   Login, Articles, ArticleEdit, Comments, NotFound
@@ -217,10 +217,7 @@ type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
 ### Решения по типам
 
 - **Где стоит дженерик.** `Config` фиксируется при вызове фабрики, `RouteName` — при каждом
-  вызове `buildPath`. Для самостоятельных утилит и фабрик гардов (`TCheckAccess`, `TCreateGuard`,
-  `TGetMenuItems`, `TCreateBuildPath`) `<Config extends TRouterConfig>` ставится на уровне сигнатуры
-  функции (после `=`), чтобы вывод работал при вызове и отложенные условные типы не схлопывались
-  в `never` на базовом типе.
+  вызове `buildPath`.
 - **Обязательность параметров — через rest-аргумент с кортежем:** нет параметров → `[]`, есть →
   `[params: Record<…>]`. Проверка на пустоту — `[X] extends [never]` (кортеж отключает
   распределение условного типа).
@@ -309,13 +306,18 @@ type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
 - Реализован `shared/lib/router/helpers/checkAccess.ts`. Поправлена позиция дженерика в
   `TCheckAccess`: `<Config extends TRouterConfig>` перенесён на уровень сигнатуры функции (после `=`),
   чтобы TS выводил `Config` из аргумента `guards`, а возвращаемый тип не схлопывался в `never | null`.
+- **Осталось по ядру и тестам:** `getMenuItems.ts`, `requireAuth.ts`, `guestOnly.ts`, актуальный
+  конфиг в `shared/config/router.config.ts` и unit-тесты на ядро и валидность конфига.
 
 ### Сессия 30.11.2026
-- Реализован `shared/lib/router/helpers/getMenuItems.ts` с локальным type guard `isPageKey` на уровне
-  модуля (без `as` и `unknown`).
-- Обновлён `TCreateGuard` в `router.type.ts`: `<Config extends TRouterConfig>` перенесён на уровень
-  сигнатуры функции (после `=`), чтобы фабрики guards не зависели от импорта конкретного `routes`.
-- Реализован `requireAuth.ts` и barrel-файл `index.ts` без привязки к конфигу приложения (уточнить
-  расположение папки `guards/` внутри `shared/lib/router/guards/`).
-- **Осталось по ядру и тестам:** `guestOnly.ts`, актуальный конфиг в `shared/config/router.config.ts`
-  под все маршруты ТЗ и unit-тесты на ядро и валидность конфига.
+- Реализован `shared/lib/router/helpers/getMenuItems.ts` с локальным type guard `isPageKey` (без приведений `as`).
+- Дженерик `<Config extends TRouterConfig>` в `TCreateGuard` перенесён на уровень сигнатуры функции (после `=`),
+  реализован `shared/lib/router/guards/requireAuth.ts` и barrel-файл `index.ts` без зависимости от `routes`.
+
+### Сессия 04.12.2026
+- Реализован `shared/lib/router/guards/guestOnly.ts` — все чистые функции ядра (`shared/lib/router`) завершены.
+- Обновлён `shared/config/router.config.ts` под все маршруты ТЗ (`root`, `articles`, `articleCreate`,
+  `articleEdit`, `comments`, `login`) с экспортом привязанных `buildPath` и `menuItems`.
+- Реализована заглушка сессии `features/auth/getSession.ts` с кэшированием в модуле, имитацией задержки,
+  пробросом ошибок (`throw error`) и функциями `loginMock` / `logoutMock`.
+- Создан `app/config/guards.config.ts` с явной передачей `<typeof routes>` в фабрики guards (через `import type`).

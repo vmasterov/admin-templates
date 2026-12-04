@@ -13,8 +13,12 @@
 
 ## 30.11.2026 — Роутинг (код, ядро)
 
-- Разобрал механизм обратного вывода типов (reverse inference) по гомоморфному mapped-типу
-  в `TCheckAccess`.
-- Реализовал `getMenuItems` с вынесенным на уровень модуля type guard `isPageKey` без использования `as`.
-- Обновил `TCreateGuard` в `router.type.ts` (перенёс `<Config extends TRouterConfig>` на уровень
-  сигнатуры функции), реализовал `requireAuth` и реэкспорт `index.ts` без привязки к конфигу `routes`.
+- Реализовал `getMenuItems` с локальным type guard `isPageKey` без использования `as`.
+- Обновил `TCreateGuard` (перенёс `<Config>` после `=`) и написал `requireAuth` без привязки к `routes`.
+
+## 04.12.2026 — Роутинг (ядро, конфиг, сессия, начало app)
+
+- Дописал `guestOnly` — чистые функции ядра роутинга (`shared/lib/router`) полностью готовы.
+- Привёл `shared/config/router.config.ts` к маршрутам ТЗ и привязал фабрики `buildPath` и `menuItems`.
+- Реализовал заглушку сессии `features/auth/getSession.ts` с кэшем, задержкой, пробросом ошибок и `loginMock` / `logoutMock`.
+- Создал `app/config/guards.config.ts` и разобрал, почему в `TCreateGuard` нужно явно передавать `<typeof routes>` (через `import type`).
