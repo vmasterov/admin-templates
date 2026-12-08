@@ -26,6 +26,10 @@ export type TPageKey<Config extends TRouterConfig> = {
   [K in TKey<Config>]: Config[K] extends TPageRoute ? K : never;
 }[TKey<Config>];
 
+export type TStaticPageKey<Config extends TRouterConfig> = keyof {
+  [K in TPageKey<Config> as [TPathParams<Config[K]['path']>] extends [never] ? K : never]: true;
+};
+
 export type TRouterConfig = Record<string, TRoute>;
 
 export type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
@@ -33,17 +37,17 @@ export type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
 export type TGuard<Config extends TRouterConfig> = (
   accessContext: TAccessContext,
   route: TPageRoute,
-) => TPageKey<Config> | null;
+) => TStaticPageKey<Config> | null;
 
 export type TCreateGuard = <Config extends TRouterConfig>(
-  redirectTo: TPageKey<Config>,
+  redirectTo: TStaticPageKey<Config>,
 ) => TGuard<Config>;
 
 export type TCheckAccess = <Config extends TRouterConfig>(
   guards: readonly TGuard<Config>[],
   accessContext: TAccessContext,
   route: TPageRoute,
-) => TPageKey<Config> | null;
+) => TStaticPageKey<Config> | null;
 
 export type TPathParams<Path extends string> = Path extends `${string}:${infer Param}/${infer Rest}`
   ? Param | TPathParams<Rest>

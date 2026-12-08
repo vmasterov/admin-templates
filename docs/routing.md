@@ -321,3 +321,16 @@ type TAccessContext = { status: 'guest' } | { status: 'authenticated' };
 - Реализована заглушка сессии `features/auth/getSession.ts` с кэшированием в модуле, имитацией задержки,
   пробросом ошибок (`throw error`) и функциями `loginMock` / `logoutMock`.
 - Создан `app/config/guards.config.ts` с явной передачей `<typeof routes>` в фабрики guards (через `import type`).
+
+### Сессии 07–08.12.2026
+- Созданы страницы-заглушки в `react/src/pages/` (`Login`, `Articles`, `ArticleCreate`, `ArticleEdit`,
+  `Comments`, `NotFound`) и маппинг `app/config/pages.config.ts` (`TPages<typeof routes>`).
+- В `shared/lib/router/types` добавлен `TStaticPageKey<Config>` (отбор статичных страниц без параметров
+  через mapped type), чтобы `TGuard` и `TCheckAccess` гарантировали редирект только на маршруты без `:params`.
+- Реализованы `sessionContext`, `createAuthMiddleware` и `createGuardMiddleware` в `app/middleware/`
+  на реальных контрактах `react-router` v8 (`MiddlewareFunction`, `createContext`, `redirect`).
+- Реализован адаптер `createRoutes` (`app/adapters/router/`), базовый `Layout` (`app/layout/Layout.tsx`)
+  с навигацией через `NavLink` и выходом (`logoutMock`), а также подключение `createBrowserRouter` и
+  `RouterProvider` в `App.tsx`.
+- Проверена работа всех маршрутов, редиректов (`/` → `/articles`, гость → `/login`), 404 и выхода в браузере;
+  каркас роутинга React завершён в срок (8 декабря 2026).

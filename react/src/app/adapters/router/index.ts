@@ -1,1 +1,1 @@
-export { createRoutes } from './createRoutes';
+export { createRoutes } from './createRoutes.tsx';
