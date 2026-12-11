@@ -1,6 +1,6 @@
 # HANDOFF — admin-templates
 
-Контекст учебного проекта для передачи между диалогами. Обновлён: 09.12.2026.
+Контекст учебного проекта для передачи между диалогами. Обновлён: 11.12.2026.
 
 ## Цель
 
@@ -22,7 +22,7 @@
 - `docs/<тема>.md` (сейчас `docs/routing.md`, `docs/data-table.md`) — детальный дизайн (RADIO), прогресс и решения по
   конкретному модулю (детали модуля хранятся там, в `HANDOFF.md` не дублируются).
 
-## ⚠ Текущий этап и срок (обновлено 09.12.2026)
+## ⚠ Текущий этап и срок (обновлено 11.12.2026)
 
 **Роутинг ОБЯЗАТЕЛЬНО закончить до 8 декабря 2026** (сдвиг на 1 неделю из-за потери недели при
 перенастройке инструментов; если не будет форс-мажоров).
@@ -30,7 +30,7 @@
 
 ТЗ готово: `docs/spec.md`. Дизайн роутинга: `docs/routing.md`. Дизайн таблицы: `docs/data-table.md`.
 
-Статус на 09.12.2026:
+Статус на 11.12.2026:
 - RADIO: R, A, D, I, O — полностью готовы (для роутинга).
 - Проверка цикла (трассировка 2 сценариев + контрольный тест на 8 вопросов) — пройдена 23.11.2026.
 - В коде заложены каркасы типов и папок (`react/src/shared/lib/router/types`,
@@ -53,7 +53,14 @@
 - Сессия 09.12.2026 (старт `DataTable` на мок-API, `docs/data-table.md`):
   - Закрыт **шаг R (Requirements)** по RADIO-мини: зафиксированы базовые колонки `/articles`, серверная модель пагинации, сортировки и фильтрации (на этапе моков имитируются через `fetchData`), состояния `loading / empty / error`, отказ от `a11y`, drag-and-drop, скрытия/ресайза колонок и чекбоксов в базовой версии.
   - Проработан **шаг A (Architecture)**: согласовано разделение на чистое ядро (`shared/lib/table`: переключение сортировки, сброс `page = 1`, математика пагинации), универсальный хук `useDataTable` (инверсия зависимостей через колбэк `fetchData(query)` без знания об эндпоинтах), глупый UI-компонент `DataTable` со слотом под поиск и слой фичи/страницы (`features/articles` + `Articles.tsx`).
-- Далее (чт, 10.12.2026, с `06:00` после 20 мин алгоритмов): завершить шаги **D (Data Model)**, **I (Interface)** и **O (Optimizations)** в `docs/data-table.md`, провести контрольную проверку и начать реализацию чистого ядра `shared/lib/table` + unit-тестов.
+- Сессия 10.12.2026 (продолжение RADIO по `DataTable`, `docs/data-table.md`):
+  - Закрыт **шаг D (Data Model)**: зафиксированы раздельные запросы `api/data-table/config/:entity` (кэш до перезагрузки) и `api/data-table/data/:entity`, плоские типы `IColumn`, `TSortState = string[]` (формат JSON:API `['status', '-createdAt']`), `TFiltersState = Record<string, string | string[]>`, `IPaginationState` и `ITableResponse<TData>`.
+  - Начат **шаг I (Interface)**: зафиксированы сигнатуры чистого ядра (`updateSort`, `updateFilter`, `updatePagination`, `getRowNumber`) и входные аргументы хука `useDataTable` (`fetchConfig`, `fetchData`, `deleteRow`).
+- Сессия 11.12.2026 (закрытие RADIO и старт кода `shared/lib/table`, `docs/data-table.md`):
+  - Полностью закрыт **шаг I**: зафиксированы возвращаемые поля и методы `useDataTable` (`columns`, `rows`, `status`, `error`, `sort`, `filters`, `pagination`, `handleSort`, `handleFilter`, `setPage`, `setLimit`, `deleteRow`) и пропсы `<DataTable />` со слотом `toolbar` и рендер-пропсами `showRowNumber`, `renderCell`, `renderActions` (без подмешивания UI-заглушек в серверный конфиг колонок в хуке — ADR-004).
+  - Закрыт **шаг O** и проведена **трассировка сценария** (сброс `page = 1`, заглушка «Нет данных», вывод ошибки без сброса фильтров, отмена предыдущего запроса через `AbortController` и блокировка контролов при `loading`).
+  - Написаны и проверены типы чистого ядра `react/src/shared/lib/table/types/table.type.ts` и `index.ts`.
+- Далее (пн, 14.12.2026, `05:40–08:40`): реализовать чистые функции ядра `shared/lib/table` (`updateSort`, `getColumnSortDirection`, `updateFilter`, `updatePagination`, `getRowNumber`), написать unit-тесты ядра и начать React-адаптер `useDataTable`.
 - Мелкие улучшения на будущее по роутингу (не блокируют срез): вынести `createBrowserRouter` и
   `getMenuItems(routes)` на уровень модуля, заменить `<div onClick>` выхода в `Layout` на `<button>`.
 
@@ -164,7 +171,7 @@
   инструкция (перенос `vite-react-setup` с пометками «Раньше: …»).
 - **vue/**: create-vue + Vue 3.5 + TS 6, `vue-tsc`, ESLint (`eslint-plugin-vue`,
   `@vue/eslint-config-typescript`), Prettier, Vitest, тот же Docker/env. `vue/README.md` — копия React-
-  инструкции с пометками «Отличие от React».
+  инструкция с пометками «Отличие от React».
 - В `src/` обоих проектов пока только `App`, `main`, `global.d.ts`, `shared/config/env.ts` (в `react/src`
   также заложены папки и файлы типов для роутинга).
 
@@ -188,7 +195,7 @@
 - TS: `strict` явно; `paths` без `baseUrl` (устарел в TS 6).
 - Docker: `node:22-alpine` (Node 20 EOL), без `max_old_space_size`.
 - Порты: React 3000, Vue 3000 (пользователь оставил), API 3001.
-- Git: ветки `<type>/<desc>`, в `main` только через PR; `push.autoSetupRemote` включён;
+- Git: ветки `<type>/<desc>`, в `main` только через PR; `push.autoSetupRemote` вклюён;
   после упавшего хука — обычный `git commit`, не `--amend`.
 - Скрипты хуков — в отдельных файлах (цвета оставлены), не inline в YAML.
 
