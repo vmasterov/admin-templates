@@ -1,4 +1,4 @@
-import type { TBuildPath, TCreateBuildPath } from '@/shared/lib/router/types';
+import type { TBuildPath, TCreateBuildPath } from './types';
 
 export const createBuildPath: TCreateBuildPath = (routes) => {
   const buildPath: TBuildPath<typeof routes> = (routeName, ...rest) => {

@@ -1,4 +1,4 @@
-import type { TCreateGuard } from '@/shared/lib/router/types';
+import type { TCreateGuard } from '../types';
 
 export const requireAuth: TCreateGuard = (redirectTo) => {
   return (accessContext, route) => {

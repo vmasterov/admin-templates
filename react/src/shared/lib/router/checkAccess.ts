@@ -1,4 +1,4 @@
-import type { TCheckAccess } from '@/shared/lib/router/types';
+import type { TCheckAccess } from './types';
 
 export const checkAccess: TCheckAccess = (guards, accessContext, route) => {
   for (const guard of guards) {

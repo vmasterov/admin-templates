@@ -1,6 +1,6 @@
 # DataTable — дизайн и план реализации
 
-Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026), заложены типы ядра `shared/lib/table/types/`, впереди написание чистых функций ядра**.
+Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026); в `shared/lib/table` готовы типы (`types/`) и функции сортировки (`updateSort.ts`, `getColumnSortDirection.ts`) (14.12.2026)**.
 
 ---
 
@@ -33,7 +33,7 @@
 - Скрытие колонок и изменение ширины колонок/строк мышкой.
 - Пользовательский выбор прибитых влево/вправо колонок.
 - Выбор строк чекбоксами (одной или всех в шапке).
-- Inline-редактирование ячеек и копирование строки выше/ниже.
+- Inline-редактирование ячеек и копирование строки выше/вже.
 
 ---
 
@@ -44,7 +44,7 @@
 1. **Чистое ядро (`shared/lib/table`):**
    - Не зависит от React/Vue и не выполняет сетевых запросов (`fetch`).
    - Содержит типы таблицы и чистые функции:
-     - переключение цикла сортировки (`none → asc → desc → none`) в формате JSON:API;
+     - переключение цикла сортировки (`none → asc → desc → none`) в формате JSON:API и получение направления сортировки конкретной колонки;
      - переключение значений фильтров в словаре колонок;
      - обновление параметров пагинации (`page`, `limit`) и расчёт сквозного номера строки `(page - 1) * limit + rowIndex + 1`;
      - нормализация параметров таблицы (`ITableQueryParams`) для передачи в загрузчик.
@@ -67,9 +67,9 @@
 1. `GET api/data-table/config/:entity` (например, `api/data-table/config/articles`) — запрашивается один раз при инициализации и кэшируется до перезагрузки страницы. Возвращает массив конфигураций колонок `IColumn[]`.
 2. `GET api/data-table/data/:entity` (например, `api/data-table/data/articles?sort=id,-createdAt&filter[category]=react,vue&page=3&limit=10`) — запрашивается при каждом изменении состояния таблицы.
 
-**Типы фронтенда:**
+**Типы фронтенда (`react/src/shared/lib/table/types/table.type.ts`):**
 ```ts
-interface IColumn {
+export interface IColumn {
 	id: number
 	name: string
 	label: string
@@ -81,25 +81,25 @@ interface IColumn {
 // Компактный формат в стиле стандарта JSON:API:
 // префикс '-' означает убывание ('desc'), отсутствие префикса — возрастание ('asc').
 // Сразу готов к сериализации в query-строку (?sort=status,-createdAt) и жёстко хранит приоритет колонок.
-type TSortState = string[] // Пример: ['status', '-createdAt']
+export type TSortState = string[] // Пример: ['status', '-createdAt']
 
 // Словарь «имя колонки -> выбранные значения» (порядок фильтров для SQL AND не важен)
-type TFiltersState = Record<string, string | string[]> // Пример: { tag: ['method', 'hook'] }
+export type TFiltersState = Record<string, string | string[]> // Пример: { tag: ['method', 'hook'] }
 
-interface IPaginationState {
+export interface IPaginationState {
 	page: number
 	limit: number
 	total: number
 }
 
-interface ITableQueryParams {
+export interface ITableQueryParams {
 	page?: number
 	limit?: number
 	sort?: TSortState
 	filters?: TFiltersState
 }
 
-interface ITableResponse<TData> {
+export interface ITableResponse<TData> {
 	data: TData[]
 	meta: IPaginationState
 }
@@ -110,7 +110,8 @@ interface ITableResponse<TData> {
 ### Шаг I — Interface *(зафиксировано 11.12.2026)*
 
 **1. Чистое ядро (`shared/lib/table`):**
-- `updateSort: (column: string, sortState: TSortState) => TSortState` — переключает цикл сортировки по колонке (`none → asc → desc → none`) в массиве строк формата JSON:API.
+- `updateSort: (column: string, sortState: TSortState) => TSortState` — переключает цикл сортировки по колонке (`none → asc → desc → none`) в массиве строк формата JSON:API *(реализовано в `updateSort.ts` 14.12.2026)*.
+- `getColumnSortDirection: (column: string, sortState: TSortState) => 'asc' | 'desc' | undefined` — возвращает текущее направление сортировки колонки для отрисовки стрелок в UI-шапке *(реализовано в `getColumnSortDirection.ts` 14.12.2026)*.
 - `updateFilter: (value: string, column: string, filterState: TFiltersState) => TFiltersState` — toggle значения в массиве выбранных чекбоксов колонки (если `value` нет — добавить; если есть — снять; при пустом массиве — удалить ключ `column` из словаря `TFiltersState`).
 - `updatePagination: (page: number, limit: number, pagination: IPaginationState) => IPaginationState` — обновляет текущую страницу и лимит.
 - `getRowNumber: (rowIndex: number, pagination: IPaginationState) => number` — вычисляет сквозной номер строки `(page - 1) * limit + rowIndex + 1`.
@@ -149,12 +150,16 @@ interface ITableResponse<TData> {
 
 ---
 
-### Шаг O — Optimizations & Edge Cases *(зафиксировано 11.12.2026)*
-- **Сброс страницы при смене параметров:** при изменении `sort`, `filters` или `limit` текущая страница `pagination.page` всегда сбрасывается на `1` (одним обновлением состояния и одним запросом `fetchData`).
-- **Пустой результат (`empty`):** если `status === 'success'` и `rows.length === 0`, вместо строк тела таблицы отображается заглушка «Нет данных» (шапка таблицы и фильтры остаются доступными, чтобы пользователь мог изменить критерии поиска).
-- **Обработка ошибок (`error`):** если запрос завершился ошибкой, `status` переходит в `'error'` и выводится человекочитаемый текст ошибки с сервера. Текущие `sort` и `filters` при ошибке не сбрасываются к дефолтным, чтобы пользователь видел, какие параметры привели к ошибке, и мог их снять.
-- **Защита от гонки запросов (Race Condition):** перед отправкой каждого нового запроса на `api/data-table/data/:entity` предыдущий незавершённый запрос отменяется (`AbortController`), а в UI контролы сортировки, фильтров и пагинации блокируются на время `status === 'loading'`.
-- **Трассировка сценария (пройдено 11.12.2026):** проверен полный поток «Пользователь на 3-й странице кликает сортировку по колонке `createdAt`» (`DataTable` с проверкой `isSortable` → `useDataTable.handleSort('createdAt')` → чистое ядро `updateSort` возвращает новый массив `TSortState` + `page = 1` → единичный вызов `fetchData` → обновление `rows` и реактивная перерисовка UI).
+### Шаг O — Optimizations *(зафиксировано 11.12.2026)*
+- **Сброс страницы:** при изменении сортировки, фильтров или `limit` текущая страница сбрасывается на `page = 1`.
+- **Пустой результат и ошибка:** при `status === 'success'` и `rows: []` вместо строк тела выводится заглушка «Нет данных» (шапка и панель фильтров остаются доступными, чтобы можно было снять фильтр); при `status === 'error'` выводится человекочитаемый текст ошибки с сервера без сброса текущих фильтров/сортировки.
+- **Защита от гонки запросов (Race Condition):** перед каждым новым запросом предыдущий незавершённый запрос отменяется через `AbortController` (плюс блокировка контролов сортировки, фильтров и пагинации на время `status === 'loading'`).
+
+**Трассировка сценария (пройдена 11.12.2026 — клик по сортировке `createdAt` на 3-й странице):**
+1. Если `col.isSortable === false`, клик в шапке неактивен; иначе UI вызывает `onSort('createdAt')` (`handleSort` в хуке `useDataTable`).
+2. `handleSort` вызывает чистую функцию `nextSort = updateSort('createdAt', sort)` (возвращает обновлённый массив `TSortState`), фиксирует `nextPage = 1` и отменяет предыдущий запрос через `AbortController`.
+3. Хук переводит `status = 'loading'` (UI блокирует контролы) и делает один вызов `fetchData({ page: 1, limit, sort: nextSort, filters })`.
+4. При успехе обновляются `rows`, `pagination` и `status = 'success'`, шапка перерисовывает индикатор через `getColumnSortDirection('createdAt', sort)`; при ошибке — выставляется `status = 'error'` и `error` без сброса `sort`/`filters`.
 
 ---
 
@@ -182,11 +187,11 @@ interface ITableResponse<TData> {
 
 ---
 
-## 3. План реализации (обновлён 11.12.2026)
+## 3. План реализации (обновлён 14.12.2026)
 
 - **Сессия 1 (Ср, 09.12.2026) — Выполнено:** шаги **R** и **A** по RADIO-мини.
 - **Сессия 2 (Чт, 10.12.2026) — Выполнено:** закрыт шаг **D** (модель данных, эндпоинты `config` / `data`, формат JSON:API для сортировки) и зафиксированы контракты чистого ядра и входа хука на шаге **I**.
-- **Сессия 3 (Пт, 11.12.2026) — Выполнено:** полностью закрыт цикл **RADIO** (шаг **I**, edge cases шага **O** и трассировка сценария) и написаны файлы типов ядра (`react/src/shared/lib/table/types/table.type.ts` и `index.ts`).
-- **Сессия 4 (Пн, 14.12.2026, `05:40–08:40`):** реализовать чистые функции ядра `shared/lib/table` (`updateSort`, `getColumnSortDirection`, `updateFilter`, `updatePagination`, `getRowNumber`), написать unit-тесты ядра и начать React-адаптер `useDataTable`.
-- **Сессия 5 (Вт, 15.12.2026, `06:00–08:40`):** завершить React-адаптер `useDataTable`, UI-компонент `DataTable`, мок-API на 50 статей и подключить на `/articles`.
-- **Сессия 6 (Ср, 16.12.2026, `05:40–08:40`):** перенос чистого ядра `shared/lib/table` во `vue/` без правок, создание composable и Vue-компонента, закрытие темы.
+- **Сессия 3 (Пт, 11.12.2026) — Выполнено:** полностью закрыт цикл **RADIO** (шаги **I**, **O**, трассировка) и написаны файлы типов чистого ядра `react/src/shared/lib/table/types/table.type.ts` и `index.ts`.
+- **Сессия 4 (Пн, 14.12.2026) — Выполнено:** реализованы и отрефакторены чистые функции сортировки `updateSort.ts` и `getColumnSortDirection.ts` в `react/src/shared/lib/table/`.
+- **Сессия 5 (Вт, 15.12.2026, `06:00–08:40`, после 20 мин алгоритмов):** дописать оставшиеся чистые функции ядра (`updateFilter.ts`, `updatePagination.ts`, `getRowNumber.ts`, `index.ts`), написать unit-тесты ядра и начать React-адаптер `useDataTable`.
+- **Далее (W02):** завершить `useDataTable`, UI-компонент `DataTable`, мок-API на 50 статей, подключить на `/articles` и перенести чистое ядро `shared/lib/table` во `vue/` без правок.
