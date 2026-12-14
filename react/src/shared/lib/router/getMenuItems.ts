@@ -1,10 +1,4 @@
-import type {
-  TGetMenuItems,
-  TKey,
-  TMenuItem,
-  TPageKey,
-  TRouterConfig,
-} from '@/shared/lib/router/types';
+import type { TGetMenuItems, TKey, TMenuItem, TPageKey, TRouterConfig } from './types';
 
 const isPageKey = <Config extends TRouterConfig>(
   name: TKey<Config>,
