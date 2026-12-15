@@ -1,6 +1,6 @@
-import type { TSortState } from './types';
+import type { TUpdateSort } from './types';
 
-export const updateSort = (column: string, sortState: TSortState): TSortState => {
+export const updateSort: TUpdateSort = (column, sortState) => {
   const index = sortState.findIndex(
     (sortColumn) => sortColumn === column || sortColumn === `-${column}`,
   );

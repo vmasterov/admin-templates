@@ -1,6 +1,6 @@
 # DataTable — дизайн и план реализации
 
-Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026); в `shared/lib/table` готовы типы (`types/`) и функции сортировки (`updateSort.ts`, `getColumnSortDirection.ts`) (14.12.2026)**.
+Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026); чистое ядро `react/src/shared/lib/table/` полностью реализовано (15.12.2026)**.
 
 ---
 
@@ -61,7 +61,7 @@
 
 ---
 
-### Шаг D — Data Model (Зафиксировано 10.12.2026)
+### Шаг D — Data Model (Зафиксировано 10.12.2026, уточнено 15.12.2026)
 
 **Разделение запросов:**
 1. `GET api/data-table/config/:entity` (например, `api/data-table/config/articles`) — запрашивается один раз при инициализации и кэшируется до перезагрузки страницы. Возвращает массив конфигураций колонок `IColumn[]`.
@@ -70,51 +70,72 @@
 **Типы фронтенда (`react/src/shared/lib/table/types/table.type.ts`):**
 ```ts
 export interface IColumn {
-	id: number
-	name: string
-	label: string
-	isSortable: boolean
-	isFilterable: boolean
-	order: number
+  id: number;
+  name: string;
+  label: string;
+  isSortable: boolean;
+  isFilterable: boolean;
+  order: number;
+}
+
+export interface IPaginationState {
+  page: number;
+  limit: number;
+  total: number;
 }
 
 // Компактный формат в стиле стандарта JSON:API:
 // префикс '-' означает убывание ('desc'), отсутствие префикса — возрастание ('asc').
 // Сразу готов к сериализации в query-строку (?sort=status,-createdAt) и жёстко хранит приоритет колонок.
-export type TSortState = string[] // Пример: ['status', '-createdAt']
+export type TSortState = string[]; // Пример: ['status', '-createdAt']
 
-// Словарь «имя колонки -> выбранные значения» (порядок фильтров для SQL AND не важен)
-export type TFiltersState = Record<string, string | string[]> // Пример: { tag: ['method', 'hook'] }
-
-export interface IPaginationState {
-	page: number
-	limit: number
-	total: number
-}
+// Словарь «имя колонки -> массив выбранных значений» (единый тип string[] без ветвлений string | string[])
+export type TFiltersState = Record<string, string[]>; // Пример: { tag: ['method', 'hook'] }
 
 export interface ITableQueryParams {
-	page?: number
-	limit?: number
-	sort?: TSortState
-	filters?: TFiltersState
+  page?: number;
+  limit?: number;
+  sort?: TSortState;
+  filters?: TFiltersState;
 }
 
 export interface ITableResponse<TData> {
-	data: TData[]
-	meta: IPaginationState
+  data: TData[];
+  meta: IPaginationState;
 }
+
+export type TUpdateSort = (column: string, sortState: TSortState) => TSortState;
+
+export type TGetColumnSortDirection = (
+  column: string,
+  sortState: TSortState,
+) => 'asc' | 'desc' | undefined;
+
+export type TUpdateFilter = (
+  value: string,
+  column: string,
+  filterState: TFiltersState,
+) => TFiltersState;
+
+export type TUpdatePagination = (
+  page: number,
+  limit: number,
+  pagination: IPaginationState,
+) => IPaginationState;
+
+export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => number;
 ```
 
 ---
 
-### Шаг I — Interface *(зафиксировано 11.12.2026)*
+### Шаг I — Interface *(зафиксировано 11.12.2026; ядро реализовано 15.12.2026)*
 
-**1. Чистое ядро (`shared/lib/table`):**
-- `updateSort: (column: string, sortState: TSortState) => TSortState` — переключает цикл сортировки по колонке (`none → asc → desc → none`) в массиве строк формата JSON:API *(реализовано в `updateSort.ts` 14.12.2026)*.
-- `getColumnSortDirection: (column: string, sortState: TSortState) => 'asc' | 'desc' | undefined` — возвращает текущее направление сортировки колонки для отрисовки стрелок в UI-шапке *(реализовано в `getColumnSortDirection.ts` 14.12.2026)*.
-- `updateFilter: (value: string, column: string, filterState: TFiltersState) => TFiltersState` — toggle значения в массиве выбранных чекбоксов колонки (если `value` нет — добавить; если есть — снять; при пустом массиве — удалить ключ `column` из словаря `TFiltersState`).
-- `updatePagination: (page: number, limit: number, pagination: IPaginationState) => IPaginationState` — обновляет текущую страницу и лимит.
-- `getRowNumber: (rowIndex: number, pagination: IPaginationState) => number` — вычисляет сквозной номер строки `(page - 1) * limit + rowIndex + 1`.
+**1. Чистое ядро (`shared/lib/table` — реализовано в `react/src/shared/lib/table/`):**
+- `updateSort: TUpdateSort` — переключает цикл сортировки по колонке (`none → asc → desc → none`) в массиве строк формата JSON:API (`updateSort.ts`).
+- `getColumnSortDirection: TGetColumnSortDirection` — возвращает текущее направление сортировки колонки (`'asc' | 'desc' | undefined`) для отрисовки стрелок в UI-шапке (`getColumnSortDirection.ts`).
+- `updateFilter: TUpdateFilter` — toggle значения в массиве выбранных чекбоксов колонки (если `value` нет — добавить; если есть — снять; при пустом массиве — удалить ключ `column` из словаря `TFiltersState` через деструктуризацию) (`updateFilter.ts`).
+- `updatePagination: TUpdatePagination` — обновляет текущую страницу и лимит с защитой `Math.max(1, ...)` (`updatePagination.ts`).
+- `getRowNumber: TGetRowNumber` — вычисляет сквозной номер строки `rowIndex + 1 + (page - 1) * limit` (`getRowNumber.ts`).
 
 **2. Хук `useDataTable<TData>` (входные параметры и возвращаемый интерфейс):**
 - **Входные аргументы (`IUseDataTableOptions<TData>`):**
@@ -129,7 +150,7 @@ export interface ITableResponse<TData> {
     - `error: string | null` — текст ошибки при `status === 'error'`.
   - Состояние параметров таблицы:
     - `sort: TSortState` — текущее состояние сортировки (`string[]`);
-    - `filters: TFiltersState` — текущее состояние фильтров (`Record<string, string | string[]>`);
+    - `filters: TFiltersState` — текущее состояние фильтров (`Record<string, string[]>`);
     - `pagination: IPaginationState` — текущие `{ page, limit, total }`.
   - Методы управления:
     - `handleSort: (column: string) => void` — пересчитывает `sort` через `updateSort`, сбрасывает `page = 1` и вызывает `fetchData`;
@@ -176,7 +197,7 @@ export interface ITableResponse<TData> {
 - **Цена:** страница или фича сама связывает хук с конкретным API-методом.
 
 ### ADR-003: Формат сортировки `TSortState = string[]` в стиле JSON:API и словарь фильтров
-- **Решение:** хранить сортировку как массив строк `['status', '-createdAt']`, а фильтры — как словарь `Record<string, string | string[]>`.
+- **Решение:** хранить сортировку как массив строк `['status', '-createdAt']`, а фильтры — как словарь `Record<string, string[]>`.
 - **Почему:** массив строк жёстко сохраняет приоритет множественной сортировки и напрямую ложится в query-строку (`?sort=status,-createdAt`), а словарь избавляет от линейного поиска по массиву объектов при переключении чекбоксов фильтров (порядок фильтров для `AND` не важен).
 - **Цена:** для определения направления сортировки конкретной колонки в шапке нужен небольшой хелпер-парсер префикса `'-'` в чистом ядре.
 
@@ -187,11 +208,12 @@ export interface ITableResponse<TData> {
 
 ---
 
-## 3. План реализации (обновлён 14.12.2026)
+## 3. План реализации (обновлён 15.12.2026)
 
 - **Сессия 1 (Ср, 09.12.2026) — Выполнено:** шаги **R** и **A** по RADIO-мини.
 - **Сессия 2 (Чт, 10.12.2026) — Выполнено:** закрыт шаг **D** (модель данных, эндпоинты `config` / `data`, формат JSON:API для сортировки) и зафиксированы контракты чистого ядра и входа хука на шаге **I**.
 - **Сессия 3 (Пт, 11.12.2026) — Выполнено:** полностью закрыт цикл **RADIO** (шаги **I**, **O**, трассировка) и написаны файлы типов чистого ядра `react/src/shared/lib/table/types/table.type.ts` и `index.ts`.
 - **Сессия 4 (Пн, 14.12.2026) — Выполнено:** реализованы и отрефакторены чистые функции сортировки `updateSort.ts` и `getColumnSortDirection.ts` в `react/src/shared/lib/table/`.
-- **Сессия 5 (Вт, 15.12.2026, `06:00–08:40`, после 20 мин алгоритмов):** дописать оставшиеся чистые функции ядра (`updateFilter.ts`, `updatePagination.ts`, `getRowNumber.ts`, `index.ts`), написать unit-тесты ядра и начать React-адаптер `useDataTable`.
-- **Далее (W02):** завершить `useDataTable`, UI-компонент `DataTable`, мок-API на 50 статей, подключить на `/articles` и перенести чистое ядро `shared/lib/table` во `vue/` без правок.
+- **Сессия 5 (Вт, 15.12.2026) — Выполнено:** завершено чистое ядро `react/src/shared/lib/table/` (`updateFilter.ts`, `updatePagination.ts`, `getRowNumber.ts`, `index.ts`, функциональные типы в `table.type.ts` и `TFiltersState = Record<string, string[]>`), настроено правило ESLint `@typescript-eslint/no-unused-vars`. Unit-тесты ядра пропущены ради сохранения темпа.
+- **Сессия 6 (Ср, 16.12.2026, `05:40–08:40`):** создать типы и мок-API статей (`react/src/features/articles/types/`, `api/mockArticles.ts`, `api/articlesApi.ts`) и реализовать React-адаптер `useDataTable`.
+- **Далее (W02):** реализовать UI-компонент `DataTable`, подключить на `/articles` и перенести чистое ядро `shared/lib/table` во `vue/` без правок.

@@ -5,4 +5,9 @@ export type {
   TFiltersState,
   ITableQueryParams,
   ITableResponse,
-} from './table.type.ts';
+  TUpdateSort,
+  TGetColumnSortDirection,
+  TUpdateFilter,
+  TUpdatePagination,
+  TGetRowNumber,
+} from './table.type';

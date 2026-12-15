@@ -1,9 +1,6 @@
-import type { TSortState } from './types';
+import type { TGetColumnSortDirection } from './types';
 
-export const getColumnSortDirection = (
-  column: string,
-  sortState: TSortState,
-): 'asc' | 'desc' | undefined => {
+export const getColumnSortDirection: TGetColumnSortDirection = (column, sortState) => {
   const sortColumn = sortState.find(
     (sortColumn) => sortColumn === column || sortColumn === `-${column}`,
   );
