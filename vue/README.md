@@ -86,9 +86,9 @@ server: {
 ### Скрипт build
 
 ```json
-"build": "run-p type-check \"build-only {@}\" --",
+"build": "run-p types-check \"build-only {@}\" --",
 "build-only": "vite build",
-"type-check": "vue-tsc --build"
+"types-check": "vue-tsc --build"
 ```
 
 `run-p` (пакет `npm-run-all2`) запускает проверку типов и сборку параллельно. Типы проверяет
