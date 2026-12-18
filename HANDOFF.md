@@ -1,6 +1,6 @@
 # HANDOFF — admin-templates
 
-Контекст учебного проекта для передачи между диалогами. Обновлён: 15.12.2026.
+Контекст учебного проекта для передачи между диалогами. Обновлён: 18.12.2026.
 
 ## Цель
 
@@ -22,7 +22,7 @@
 - `docs/<тема>.md` (сейчас `docs/routing.md`, `docs/data-table.md`) — детальный дизайн (RADIO), прогресс и решения по
   конкретному модулю (детали модуля хранятся там, в `HANDOFF.md` не дублируются).
 
-## ⚠ Текущий этап и срок (обновлено 15.12.2026)
+## ⚠ Текущий этап и срок (обновлено 18.12.2026)
 
 **Роутинг ОБЯЗАТЕЛЬНО закончить до 8 декабря 2026** (сдвиг на 1 неделю из-за потери недели при
 перенастройке инструментов; если не будет форс-мажоров).
@@ -30,7 +30,7 @@
 
 ТЗ готово: `docs/spec.md`. Дизайн роутинга: `docs/routing.md`. Дизайн таблицы: `docs/data-table.md`.
 
-Статус на 15.12.2026:
+Статус на 18.12.2026:
 - RADIO: R, A, D, I, O — полностью готовы (для роутинга).
 - Проверка цикла (трассировка 2 сценариев + контрольный тест на 8 вопросов) — пройдена 23.11.2026.
 - В коде заложены каркасы типов и папок (`react/src/shared/lib/router/types`,
@@ -66,7 +66,11 @@
   - Упрощён тип `TFiltersState` до `Record<string, string[]>` (всегда массив выбранных значений), добавлены функциональные сигнатуры `TUpdateSort`, `TGetColumnSortDirection`, `TUpdateFilter`, `TUpdatePagination`, `TGetRowNumber` в `react/src/shared/lib/table/types/table.type.ts`.
   - Реализованы оставшиеся чистые функции ядра `updateFilter.ts` (через `??` и деструктуризацию `{ [column]: _, ...rest }` при очистке пустого ключа), `updatePagination.ts` (с защитой `Math.max(1, ...)`), `getRowNumber.ts` и barrel-экспорт `index.ts`. Настроено правило `@typescript-eslint/no-unused-vars` (`ignoreRestSiblings: true`, `varsIgnorePattern: '^_'`) в `react/eslint.config.js`.
   - Принято решение пропустить unit-тесты ядра на текущем этапе для сокращения лага и сразу перейти к мок-API статей и React-адаптеру `useDataTable`.
-- Далее (ср, 16.12.2026, `05:40–08:40`): создать мок-данные и мок-API статей (`react/src/features/articles/types/`, `api/mockArticles.ts`, `api/articlesApi.ts`) и реализовать React-адаптер `useDataTable` (`react/src/shared/lib/table/` или `shared/hooks/`).
+- Сессии 16–18.12.2026 (типы статей, статичные моки и мок-API в `features/articles/`, закрытие W02 `5 / 5`):
+  - Зафиксированы типы `IArticle` и `IArticleDTO` (`react/src/features/articles/types/article.type.ts` и `types/index.ts`).
+  - Созданы статичные моки без генерации в цикле (`react/src/features/articles/api/mock/`: `mockDictionaries.ts`, `mockArticles.ts`, `mockArticlesConfig.ts`, `mockArticlesDTO.ts` на 25 записей).
+  - Реализованы `randomDelay` (`shared/helpers`), `fetchConfig` (`features/articles/api/fetchConfig.ts`) и `fetchData` (`features/articles/api/fetchData.ts`: фильтрация по скалярным полям и массивам тегов через `Set<string>` и type guard `isKeyInArticle` (`typeof key === 'string' && key in article`), предпарсинг `sortOptions`, мультисортировка с приоритетами через `Intl.Collator('ru')` и хелпер `compareValues` (строки и числа), подсчёт `total` после фильтрации и пагинация срезом `.slice((page - 1) * limit, page * limit)`).
+- Далее (пн, 21.12.2026, старт W03, `05:40–08:40`): дописать в `features/articles/api/` поиск по подстроке `title` в `fetchData.ts` и метод `deleteRow`, после чего перейти к реализации React-адаптера `useDataTable` (`react/src/shared/lib/table/` или `shared/hooks/`).
 - Мелкие улучшения на будущее по роутингу (не блокируют срез): вынести `createBrowserRouter` и
   `getMenuItems(routes)` на уровень модуля, заменить `<div onClick>` выхода в `Layout` на `<button>`.
 
@@ -87,19 +91,18 @@
 
 ## Исходный план пользователя (первое сообщение)
 
-```
+```markdown
 Планы по написанию отдельных компонентов (на React и Vue)
 Итог: шаблон админ-панели в git — стартовая точка для любого проекта
-
 Этап 1 — Детали проекта: установка, роутинг, HTTP-клиент, авторизация, лейаут (хедер, футер, сайдбар)
 Этап 2 — Компоненты:
-  Tier 1: DataTable (сортировка, пагинация, фильтры), Form (валидация, состояния, submit),
-          Modal/Dialog, Select/Dropdown (поиск, мульти-выбор), Toast/Notification
-  Tier 2: Infinite Scroll / Virtual List, Tabs, DatePicker
+Tier 1: DataTable (сортировка, пагинация, фильтры), Form (валидация, состояния, submit),
+Modal/Dialog, Select/Dropdown (поиск, мульти-выбор), Toast/Notification
+Tier 2: Infinite Scroll / Virtual List, Tabs, DatePicker
 Этап 3 — Архитектура минимум: SOLID на практике (пример на TS, как выглядит нарушение),
-         RADIO Framework (спроектировать будущий проект, как на интервью — вслух)
+RADIO Framework (спроектировать будущий проект, как на интервью — вслух)
 Этап 4 — Продакшн проект: структура + базовый функционал, основные фичи,
-         полировка/тесты/edge cases, деплой + документация
+полировка/тесты/edge cases, деплой + документация
 Итог: проект, который можно показать на интервью и объяснить каждое архитектурное решение
 ```
 

@@ -1,4 +1,4 @@
-export interface IColumn {
+export interface IColumnConfig {
   id: number;
   name: string;
   label: string;

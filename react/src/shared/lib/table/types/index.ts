@@ -1,5 +1,5 @@
 export type {
-  IColumn,
+  IColumnConfig,
   IPaginationState,
   TSortState,
   TFiltersState,
