@@ -1,6 +1,6 @@
 import type { IArticleDTO } from '../../types/article.type';
 
-export const mockArticlesDTO: IArticleDTO[] = [
+const mockArticlesDTO: IArticleDTO[] = [
   {
     id: 1,
     title: 'Введение в Feature-Sliced Design на практике',
@@ -227,3 +227,13 @@ export const mockArticlesDTO: IArticleDTO[] = [
     author: 'Мария Иванова',
   },
 ];
+
+let articles = [...mockArticlesDTO];
+
+export const getMockArticlesDTO = () => articles;
+
+export const deleteMockArticle = (articleId: number) => {
+  articles = articles.filter((article) => article.id !== articleId);
+};
+
+export const restoreMockArticles = () => (articles = [...mockArticlesDTO]);

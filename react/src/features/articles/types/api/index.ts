@@ -1,1 +1,1 @@
-export type { TFetchData, TFetchConfig } from './api.type';
+export type { TFetchData, TFetchConfig, TDeleteArticle } from './api.type';

@@ -1,6 +1,6 @@
 import type { TFetchData } from '../types/api';
 import type { IArticleDTO } from '../types/article.type';
-import { mockArticlesDTO } from './mock/mockArticlesDTO';
+import { getMockArticlesDTO } from './mock/mockArticlesDTO';
 import { PAGE, PAGE_LIMIT } from '@/shared/constants/table/table.constant';
 import { randomDelay } from '@/shared/helpers';
 
@@ -26,13 +26,19 @@ export const fetchData: TFetchData<IArticleDTO> = async (params) => {
   const { page = PAGE, limit = PAGE_LIMIT, sort = [], filters = {} } = params ?? {};
 
   const filtersSet: Record<string, Set<string>> = {};
-
-  Object.entries(filters).forEach((entry) => {
+  const { title, ...filterWithoutTitle } = filters;
+  const titleField = title?.[0]?.trim() ?? '';
+  const titleFilter = titleField.length >= 3 ? titleField : '';
+  Object.entries(filterWithoutTitle).forEach((entry) => {
     filtersSet[entry[0]] = new Set<string>(entry[1]);
   });
 
-  let updatedArticles = mockArticlesDTO.filter((article) => {
-    return Object.keys(filtersSet).every((key) => {
+  let updatedArticles = getMockArticlesDTO().filter((article) => {
+    const matchesTitle = titleFilter
+      ? article.title.toLowerCase().includes(titleFilter.toLowerCase())
+      : true;
+
+    const matchesOtherFilters = Object.keys(filtersSet).every((key) => {
       if (!isKeyInArticle(key, article)) {
         return true;
       }
@@ -43,6 +49,8 @@ export const fetchData: TFetchData<IArticleDTO> = async (params) => {
 
       return filtersSet[key].has(String(article[key]));
     });
+
+    return matchesTitle && matchesOtherFilters;
   });
 
   const sortOptions = sort.map((option): { field: string; direction: 1 | -1 } => {
