@@ -10,4 +10,7 @@ export type {
   TUpdateFilter,
   TUpdatePagination,
   TGetRowNumber,
+  IUseDataTableOptions,
+  IUseDataTableReturn,
+  IDataTableProps,
 } from './table.type';

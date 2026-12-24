@@ -1,6 +1,6 @@
 # HANDOFF — admin-templates
 
-Контекст учебного проекта для передачи между диалогами. Обновлён: 18.12.2026.
+Контекст учебного проекта для передачи между диалогами. Обновлён: 24.12.2026.
 
 ## Цель
 
@@ -22,15 +22,38 @@
 - `docs/<тема>.md` (сейчас `docs/routing.md`, `docs/data-table.md`) — детальный дизайн (RADIO), прогресс и решения по
   конкретному модулю (детали модуля хранятся там, в `HANDOFF.md` не дублируются).
 
-## ⚠ Текущий этап и срок (обновлено 18.12.2026)
+## ⚠ Текущий этап, график до R1 и срок (обновлено 24.12.2026)
 
 **Роутинг ОБЯЗАТЕЛЬНО закончить до 8 декабря 2026** (сдвиг на 1 неделю из-за потери недели при
-перенастройке инструментов; если не будет форс-мажоров).
-С декабря — вертикальный срез `/articles` (PLAN-UPDATE-2026-10-25, шаг 2).
+перенастройке инструментов; если не будет форс-мажоров) — **выполнено в срок (08.12.2026)**.
+С декабря — вертикальный срез `/articles` (PLAN-UPDATE-2026-10-25, шаг 2) и график Фазы 1 до **рубежа R1 (конец февраля 2027)** по `02-phase-1-dec-feb-2027-v2.md`.
 
 ТЗ готово: `docs/spec.md`. Дизайн роутинга: `docs/routing.md`. Дизайн таблицы: `docs/data-table.md`.
 
-Статус на 18.12.2026:
+### Актуальный бюджет и пошаговый график Фазы 1 (56 будних утренних сессий до R1):
+- **W01–W02 (7–18 дек) — Выполнено (`10 / 10` сессий):** закрыт роутинг React (08.12), завершён цикл RADIO и чистое ядро `shared/lib/table` (15.12), созданы статичные моки, `fetchConfig` и выборка `fetchData` (18.12).
+- **W03 (21–25 дек, 5 сессий — выполнено `4 / 5`):**
+  - *Пн 21.12 (`1 / 5`):* поиск по подстроке `title`, изменяемое in-memory состояние моков и `deleteArticle.ts`.
+  - *Вт 22.12 (`2 / 5`):* каркас React-адаптера `useDataTable` (`shared/lib/table/hooks/useDataTable.ts`) и `Promise.all` с флагом `ignore`.
+  - *Ср 23.12 (`3 / 5`):* завершён `useDataTable` (защита от гонок через `AbortController`, поддержка `signal` в `fetchData.ts`, сброс `page = PAGE`, `try / catch` в `deleteRow`, `IDataTableProps<TData>`).
+  - *Чт 24.12 (`4 / 5`):* `filterOptions` из `mockDictionaries.ts` в `IColumnConfig` и `mockArticlesConfig.ts`, выбор CSS Modules (`*.module.css`), перенос UI-компонентов в `react/src/shared/ui/DataTable/components/` (`DataTable/DataTable.tsx`, `DataTable/DataTable.module.css`, `Filters/Filters.tsx`, `index.ts`), `TData extends { id: number | string }`, иконки сортировки (`↑` / `↓` / `↕`) и безопасный рендер ячеек.
+  - *Пт 25.12 (`5 / 5`, следующий шаг):* дописать UI-компонент `<DataTable />` (чекбоксы и закрытие по клику вне в `Filters.tsx`, `showRowNumber`, `renderActions`, пагинация, состояния `loading / empty / error`, локальные классы в `DataTable.module.css`) и подключить таблицу на `/articles` с панелью поиска в `toolbar`.
+- **W04 (28 дек – 3 янв):** новогодняя пауза в коде и контенте (только 2 повторных решения алгоритмов по 20 мин + ежедневный Anki).
+- **W05–W08 (4–29 янв, 20 сессий с коэффициентом `×2` на теорию и практику):**
+  - *W05–W06 (4–15 янв, 10 сессий):* теория HTTP/REST, архитектура Node.js, поднятие Fastify/Express + TS; теория реляционных БД, подключение облачного PostgreSQL (Neon/Supabase); схема 4 таблиц (`categories`, `tags`, `articles`, `article_tags`), миграции, сиды; `GET /api/data-table/config/articles` и `DELETE /api/articles/:id`.
+  - *W07–W08 (18–29 янв, 10 сессий):* теория SQL (`JOIN`, `EXISTS`, `ILIKE`, `LIMIT/OFFSET`, индексы); параметризованный запрос `GET /api/data-table/data/articles` (фильтры, мультисортировка по белому списку, пагинация + `COUNT`); настройка CORS, переключение фронтенда с моков на реальный API и сквозная отладка.
+- **W09 (1–6 фев, 5 сессий):** деплой каркаса фронта и бэка (VPS/PaaS, Docker, env, GitHub Actions) до AI-фичи.
+- **W10 (8–19 фев, 10 сессий):** AI-фича (`POST /api/articles/ai-filter` — естественный язык → валидированные через Zod фильтры) и подключение поля AI-поиска в `toolbar` таблицы.
+- **W11 (22–28 фев, 6 сессий):** оформление `README.md`, обновление резюме, 5–8 калибровочных откликов + 2 буферные сессии на непредвиденные баги.
+
+### Осознанные сокращения в Фазе 1 (для учёта на пост-R1 этапе):
+1. **Перенос публикаций на Хабр (экономия 9 сессий):** Пост 1 (декабрь) и февральские статьи перенесены на весну/лето 2027 ради сохранения утренних слотов кода.
+2. **Облачный PostgreSQL (Neon/Supabase) + чистый `pg` с параметризованными SQL-запросами `$1, $2`:** отказ от локального Docker для БД и ORM/Query Builder (`Knex/Kysely/Drizzle`) ради прозрачного понимания SQL и экономии времени.
+3. **Отказ от ветки Vue (`vue/`), редактора статей (`/articles/create`, `/articles/:id/edit`), `/comments` и UI-полировки до R1:** вертикальный срез R1 строится на React; перенос `shared/lib/table` во Vue и остальные страницы уходят на пост-R1 этап.
+4. **Отказ от unit-тестов ядра `DataTable` на этапе сборки среза:** перенесены на этап полировки после R1.
+5. **Протокол Anki для бэкенда, деплоя и AI:** по итогам каждой теоретико-практической сессии (январь–февраль) ключевые вопросы и выводы фиксируются в специальный файл в репозитории Anki для ежедневного 30-минутного повторения.
+
+### Хронология выполненных сессий:
 - RADIO: R, A, D, I, O — полностью готовы (для роутинга).
 - Проверка цикла (трассировка 2 сценариев + контрольный тест на 8 вопросов) — пройдена 23.11.2026.
 - В коде заложены каркасы типов и папок (`react/src/shared/lib/router/types`,
@@ -54,11 +77,11 @@
   - Закрыт **шаг R (Requirements)** по RADIO-мини: зафиксированы базовые колонки `/articles`, серверная модель пагинации, сортировки и фильтрации (на этапе моков имитируются через `fetchData`), состояния `loading / empty / error`, отказ от `a11y`, drag-and-drop, скрытия/ресайза колонок и чекбоксов в базовой версии.
   - Проработан **шаг A (Architecture)**: согласовано разделение на чистое ядро (`shared/lib/table`: переключение сортировки, сброс `page = 1`, математика пагинации), универсальный хук `useDataTable` (инверсия зависимостей через колбэк `fetchData(query)` без знания об эндпоинтах), глупый UI-компонент `DataTable` со слотом под поиск и слой фичи/страницы (`features/articles` + `Articles.tsx`).
 - Сессия 10.12.2026 (продолжение RADIO по `DataTable`, `docs/data-table.md`):
-  - Закрыт **шаг D (Data Model)**: зафиксированы раздельные запросы `api/data-table/config/:entity` (кэш до перезагрузки) и `api/data-table/data/:entity`, плоские типы `IColumn`, `TSortState = string[]` (формат JSON:API `['status', '-createdAt']`), `TFiltersState`, `IPaginationState` и `ITableResponse<TData>`.
+  - Закрыт **шаг D (Data Model)**: зафиксированы раздельные запросы `api/data-table/config/:entity` (кэш до перезагрузки) и `api/data-table/data/:entity`, плоские типы `IColumnConfig`, `TSortState = string[]` (формат JSON:API `['status', '-createdAt']`), `TFiltersState`, `IPaginationState` и `ITableResponse<TData>`.
   - Начат **шаг I (Interface)**: зафиксированы сигнатуры чистого ядра (`updateSort`, `updateFilter`, `updatePagination`, `getRowNumber`) и входные аргументы хука `useDataTable` (`fetchConfig`, `fetchData`, `deleteRow`).
 - Сессия 11.12.2026 (закрытие RADIO и старт кода `shared/lib/table`, `docs/data-table.md`):
   - Полностью закрыт **шаг I**: зафиксированы возвращаемые поля и методы `useDataTable` (`columns`, `rows`, `status`, `error`, `sort`, `filters`, `pagination`, `handleSort`, `handleFilter`, `setPage`, `setLimit`, `deleteRow`) и пропсы `<DataTable />` со слотом `toolbar` и рендер-пропсами `showRowNumber`, `renderCell`, `renderActions` (без подмешивания UI-заглушек в серверный конфиг колонок в хуке — ADR-004).
-  - Закрыт **шаг O** и проведена **трассировка сценария** (сброс `page = 1`, заглушка «Нет данных», вывод ошибки без сброса фильтров, отмена предыдущего запроса через `AbortController` и блокировка контролов при `loading`).
+  - Закрыт **шаг O** и проведена **трассировка сценария** (сброс `page = 1`, заглушка «Нет данных», вывод ошибки без сброса фильтров, отмена предыдущего запроса и блокировка контролов при `loading`).
   - Написаны и проверены типы чистого ядра `react/src/shared/lib/table/types/table.type.ts` и `index.ts`.
 - Сессия 14.12.2026 (чистые функции сортировки в `shared/lib/table`):
   - Реализованы и отрефакторены до эталонного вида `react/src/shared/lib/table/updateSort.ts` (декларативный вариант через `findIndex` / `map` / `filter` с относительным импортом `./types`) и `react/src/shared/lib/table/getColumnSortDirection.ts` (принимает `(column, sortState)` и возвращает `'asc' | 'desc' | undefined` для отрисовки стрелок в UI-шапке).
@@ -66,20 +89,30 @@
   - Упрощён тип `TFiltersState` до `Record<string, string[]>` (всегда массив выбранных значений), добавлены функциональные сигнатуры `TUpdateSort`, `TGetColumnSortDirection`, `TUpdateFilter`, `TUpdatePagination`, `TGetRowNumber` в `react/src/shared/lib/table/types/table.type.ts`.
   - Реализованы оставшиеся чистые функции ядра `updateFilter.ts` (через `??` и деструктуризацию `{ [column]: _, ...rest }` при очистке пустого ключа), `updatePagination.ts` (с защитой `Math.max(1, ...)`), `getRowNumber.ts` и barrel-экспорт `index.ts`. Настроено правило `@typescript-eslint/no-unused-vars` (`ignoreRestSiblings: true`, `varsIgnorePattern: '^_'`) в `react/eslint.config.js`.
   - Принято решение пропустить unit-тесты ядра на текущем этапе для сокращения лага и сразу перейти к мок-API статей и React-адаптеру `useDataTable`.
-- Сессии 16–18.12.2026 (типы статей, статичные моки и мок-API в `features/articles/`, закрытие W02 `5 / 5`):
+- Сессии 16–18.12.2026 (типы статей, статичные моки и базовая выборка в `features/articles/`, закрытие W02 `5 / 5`):
   - Зафиксированы типы `IArticle` и `IArticleDTO` (`react/src/features/articles/types/article.type.ts` и `types/index.ts`).
   - Созданы статичные моки без генерации в цикле (`react/src/features/articles/api/mock/`: `mockDictionaries.ts`, `mockArticles.ts`, `mockArticlesConfig.ts`, `mockArticlesDTO.ts` на 25 записей).
-  - Реализованы `randomDelay` (`shared/helpers`), `fetchConfig` (`features/articles/api/fetchConfig.ts`) и `fetchData` (`features/articles/api/fetchData.ts`: фильтрация по скалярным полям и массивам тегов через `Set<string>` и type guard `isKeyInArticle` (`typeof key === 'string' && key in article`), предпарсинг `sortOptions`, мультисортировка с приоритетами через `Intl.Collator('ru')` и хелпер `compareValues` (строки и числа), подсчёт `total` после фильтрации и пагинация срезом `.slice((page - 1) * limit, page * limit)`).
-- Далее (пн, 21.12.2026, старт W03, `05:40–08:40`): дописать в `features/articles/api/` поиск по подстроке `title` в `fetchData.ts` и метод `deleteRow`, после чего перейти к реализации React-адаптера `useDataTable` (`react/src/shared/lib/table/` или `shared/hooks/`).
+  - Реализованы `randomDelay` (`shared/helpers`), `fetchConfig` (`features/articles/api/fetchConfig.ts`) и базовая выборка `fetchData` (`features/articles/api/fetchData.ts`).
+- Сессия 21.12.2026 (завершение мок-API статей, W03 `1 / 5`):
+  - В `fetchData.ts` добавлен регистронезависимый поиск по подстроке `title` (от 3 символов с `.trim()`) в комбинации по `AND` с фильтрами по скалярным полям и массивам тегов.
+  - В `mockArticlesDTO.ts` добавлено изменяемое in-memory состояние списка с функциями `getMockArticlesDTO`, `deleteMockArticle` и `restoreMockArticles`.
+  - Согласован контракт `TDeleteArticle = (articleId: number | string) => Promise<void>` и необязательный `params?: ITableQueryParams` в `TFetchData` (`api.type.ts`), реализован `deleteArticle.ts`.
+- Сессия 22.12.2026 (старт React-адаптера `useDataTable`, W03 `2 / 5`):
+  - Добавлены интерфейсы `IUseDataTableOptions<TData>` и `IUseDataTableReturn<TData>` в `react/src/shared/lib/table/types/table.type.ts`.
+  - Заложен каркас хука `react/src/shared/lib/table/hooks/useDataTable.ts`: состояния (`rows`, `columns`, `sort`, `filters`, `pagination`, `error`, `status`), внутренняя функция `loadData` с `try / catch` и параллельная инициализация при монтировании через `Promise.all([fetchData(), fetchConfig()])` с cleanup-флагом `ignore` (по правилам React 19 `react-hooks/set-state-in-effect`).
+- Сессия 23.12.2026 (завершение хука `useDataTable` и старт каркаса `DataTable.tsx`, W03 `3 / 5`):
+  - В `useDataTable.ts` реализована защита от гонок запросов через `AbortController` + `useRef` (с проверкой локального `localAbortController.signal.aborted` в `catch`), сброс `page = PAGE` в `handleSort`, `handleFilters`, `setLimit` и обработка `deleteRow` с `try / catch`; добавлена поддержка `signal?: AbortSignal` в `fetchData.ts`.
+  - В `table.type.ts` добавлены `TTableStatus` и интерфейс пропсов `IDataTableProps<TData>`; создан базовый каркас `react/src/shared/ui/DataTable/DataTable.tsx` и `index.ts`.
+- Сессия 24.12.2026 (опции фильтров в конфиге, CSS Modules и перенос UI-компонентов таблицы, W03 `4 / 5`):
+  - В `IColumnConfig` (`table.type.ts`) и `mockArticlesConfig.ts` добавлено поле `filterOptions` из `mockDictionaries.ts` (для `category`, `status`, `tags`; для `title` и `author` `isFilterable: false`).
+  - Выбран CSS Modules (`*.module.css`) для быстрой сборки до R1; UI-компоненты таблицы перенесены из `shared/lib/table/components/` в `react/src/shared/ui/DataTable/components/` (`DataTable/DataTable.tsx`, `DataTable/DataTable.module.css`, `Filters/Filters.tsx`, `index.ts`).
+  - В `DataTable.tsx` добавлено ограничение дженерика `TData extends { id: number | string }`, отрисовка иконок сортировки (`↑` / `↓` / `↕`), вызов `onSortChange`, интеграция `<Filters />` и безопасный рендер ячеек (`renderCell` + fallback).
 - Мелкие улучшения на будущее по роутингу (не блокируют срез): вынести `createBrowserRouter` и
   `getMenuItems(routes)` на уровень модуля, заменить `<div onClick>` выхода в `Layout` на `<button>`.
 
-Порядок среза (согласован 12.11): RADIO среза и контракт API (1–2) → бэкенд → DataTable → AI-фильтры →
-деплой. Ранний деплой «скелета» — решить на RADIO среза.
+Порядок среза (согласован 12.11, уточнён 18.12): RADIO среза и контракт API (1–2) → DataTable на мок-API (W03) → бэкенд Node.js + PostgreSQL (W05–W08) → деплой каркаса (W09) → AI-фильтры (W10) → финализация R1 (W11).
 
-**Риск по бэкенду:** оценка 18–20 сессий скорее всего занижена — будет много пробелов в
-теории (SQL, HTTP, сервер), которые закрываются теорией и карточками Anki. Не строить ожиданий на 20;
-пересмотреть оценку после первых 5–6 сессий бэкенда и на квартальной проверке (конец января).
+**Риск по бэкенду (учтён в `02-phase-1-dec-feb-2027-v2.md`):** оценка увеличена вдвое (`×2`, 20 сессий в январе 2027) с переходом на облачный PostgreSQL (Neon/Supabase) и чистый `pg` без ORM.
 
 Историческое (до ТЗ, устарело):
 
