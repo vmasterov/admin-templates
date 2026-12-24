@@ -1,4 +1,5 @@
 import type { IColumnConfig } from '@/shared/lib/table/types';
+import { mockCategories, mockStatuses, mockTags } from './mockDictionaries';
 
 export const mockArticlesConfig: IColumnConfig[] = [
   {
@@ -14,7 +15,7 @@ export const mockArticlesConfig: IColumnConfig[] = [
     name: 'title',
     label: 'Заголовок',
     isSortable: true,
-    isFilterable: true,
+    isFilterable: false,
     order: 2,
   },
   {
@@ -23,6 +24,7 @@ export const mockArticlesConfig: IColumnConfig[] = [
     label: 'Категория',
     isSortable: true,
     isFilterable: true,
+    filterOptions: mockCategories.map(({ name }) => ({ value: name, label: name })),
     order: 3,
   },
   {
@@ -31,6 +33,7 @@ export const mockArticlesConfig: IColumnConfig[] = [
     label: 'Статус',
     isSortable: true,
     isFilterable: true,
+    filterOptions: mockStatuses.map(({ value, label }) => ({ value, label })),
     order: 4,
   },
   {
@@ -39,6 +42,7 @@ export const mockArticlesConfig: IColumnConfig[] = [
     label: 'Теги',
     isSortable: false,
     isFilterable: true,
+    filterOptions: mockTags.map(({ name }) => ({ value: name, label: name })),
     order: 5,
   },
   {
@@ -49,5 +53,12 @@ export const mockArticlesConfig: IColumnConfig[] = [
     isFilterable: false,
     order: 6,
   },
-  { id: 7, name: 'author', label: 'Автор', isSortable: false, isFilterable: true, order: 7 },
+  {
+    id: 7,
+    name: 'author',
+    label: 'Автор',
+    isSortable: false,
+    isFilterable: false,
+    order: 7,
+  },
 ];

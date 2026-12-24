@@ -1,6 +1,6 @@
 # DataTable — дизайн и план реализации
 
-Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026); чистое ядро `react/src/shared/lib/table/` полностью реализовано (15.12.2026); статичные моки и базовая выборка `fetchConfig` / `fetchData` в `react/src/features/articles/api/` реализованы (18.12.2026)**.
+Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026); чистое ядро `react/src/shared/lib/table/` полностью реализовано (15.12.2026); мок-API статей `react/src/features/articles/api/` полностью реализован (21.12.2026); React-адаптер `useDataTable` завершён (23.12.2026); в работе UI-компонент `DataTable` с CSS Modules и `Filters` (24.12.2026)**.
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### Шаг R — Requirements (Требования и границы)
 
-**Входит в базовую версию (вертикальный срез `/articles`):**
+**Входит в базовую версию (вертикальный срез `/articles` до R1 — 28 февраля 2027):**
 - **Колонки таблицы статей:**
   1. Сквозной порядковый номер строки (не меняется при сортировке, считается от текущей страницы).
   2. ID статьи.
@@ -20,14 +20,16 @@
   8. Дата редактирования (`updatedAt`).
   9. Меню действий (`morevert`, последняя колонка всегда зафиксирована справа через `sticky`): «Редактировать» (`/articles/:id/edit`), «Удалить» (через подтверждение в Modal).
 - **Операции над данными:**
-  - Серверная пагинация, серверная сортировка и серверная фильтрация (на этапе моков имитируются через функцию-заглушку `fetchData` поверх мок-записей).
-  - Поддержка конфигурации доступных для сортировки и фильтрации колонок (`sortable`, `filterable` — в том числе из JSON-настроек с бэкенда).
-  - Слот/зона над шапкой таблицы для панели поиска (в дальнейшем — AI-фильтр на естественном языке).
+  - Серверная пагинация, серверная сортировка и серверная фильтрация (на этапе моков имитируются через функцию-заглушку `fetchData` поверх мок-записей, далее — через реальный API на Node.js + PostgreSQL).
+  - Поддержка конфигурации доступных для сортировки и фильтрации колонок (`sortable`, `filterable` и опций фильтрации `filterOptions` — из JSON-настроек с бэкенда).
+  - Слот/зона над шапкой таблицы для панели поиска (на этапе W10 — AI-фильтр на естественном языке `POST /api/articles/ai-filter`).
 - **Нефункциональные требования:**
-  - Объём мок-данных: 50 записей (на первом этапе заложено 25 статичных записей в `mockArticlesDTO.ts`).
+  - Объём мок-данных: 25 статичных записей в `mockArticlesDTO.ts` (достаточно для проверки фильтрации, мультисортировки и пагинации до подключения БД).
   - Обязательные состояния UI: `loading`, `empty`, `error`.
 
-**Вне рамок (Out of scope):**
+**Вне рамок до R1 (перенесено на пост-R1 этап по плану `02-phase-1-dec-feb-2027-v2.md`):**
+- Перенос чистого ядра `shared/lib/table`, composable и компонента таблицы во `vue/` (вертикальный срез R1 строится только на React).
+- Unit-тесты чистого ядра `shared/lib/table` (перенесены на этап полировки после R1).
 - Доступность с клавиатуры (`a11y`).
 - Изменение порядка строк и колонок перетаскиванием (drag-and-drop).
 - Скрытие колонок и изменение ширины колонок/строк мышкой.
@@ -48,33 +50,34 @@
      - переключение значений фильтров в словаре колонок;
      - обновление параметров пагинации (`page`, `limit`) и расчёт сквозного номера строки `(page - 1) * limit + rowIndex + 1`;
      - нормализация параметров таблицы (`ITableQueryParams`) для передачи в загрузчик.
-2. **Универсальный адаптер (`useDataTable` в React / composable во Vue):**
+2. **Универсальный адаптер (`useDataTable` в `shared/lib/table/hooks/` в React / composable во Vue на пост-R1):**
    - Хранит реактивное состояние параметров (`pagination: { page, limit, total }`, `sort`, `filters`), конфигурации колонок (`columns`), данных (`rows`) и статуса запроса (`status`, `error`).
-   - Принимает снаружи функции `fetchConfig()`, `fetchData(params)` и `deleteRow(rowId)` (принцип инверсии зависимостей — SOLID **D**): хук оперирует только стандартизированными контрактами и ничего не знает об URL эндпоинтов, сущности `Article` или UI-разметке колонок.
-   - При действиях пользователя вызывает чистые функции ядра для расчёта нового состояния, сбрасывает `page = 1` при изменении сортировки или фильтров и запускает `fetchData(nextParams)`.
-3. **UI-компонент (`shared/ui/DataTable`):**
-   - Глупый (presentational) компонент, разбитый на подкомпоненты: контейнер с ветками `loading / error / empty`, слот панели инструментов (`toolbar`), хедер (заголовки колонок из `columns`, кнопки сортировки, фильтры), тело таблицы (опциональная первая колонка с номером строки, ячейки данных с поддержкой `renderCell` и правая `sticky`-колонка действий через `renderActions`) и пагинация.
+   - Принимает снаружи функции `fetchConfig()`, `fetchData(params, signal)` и `deleteRow(rowId)` (принцип инверсии зависимостей — SOLID **D**): хук оперирует только стандартизированными контрактами и ничего не знает об URL эндпоинтов, сущности `Article` или UI-разметке колонок.
+   - При действиях пользователя вызывает чистые функции ядра для расчёта нового состояния, сбрасывает `page = 1` при изменении сортировки, фильтров или лимита и запускает `fetchData(nextParams, signal)`.
+3. **UI-компонент (`shared/ui/DataTable/components/`):**
+   - Глупый (presentational) компонент со стилями CSS Modules (`DataTable.module.css`), разбитый на подкомпоненты: контейнер с ветками `loading / error / empty`, слот панели инструментов (`toolbar`), хедер (заголовки колонок из `columns`, кнопки сортировки, выпадающие фильтры `Filters`), тело таблицы (опциональная первая колонка с номером строки, ячейки данных с поддержкой `renderCell` и правая `sticky`-колонка действий через `renderActions`) и пагинация.
    - Получает все данные и колбэки через пропсы; сам решает, как отрисовывать служебные UI-колонки, не меняя серверный конфиг `columns`.
 4. **Фича и страница (`features/articles` + `pages/Articles.tsx`):**
-   - `features/articles/api` инкапсулирует адреса API и реализацию `fetchConfig`, `fetchData` и `deleteRow` (сейчас — мок-функции, позже — HTTP-запросы).
+   - `features/articles/api` инкапсулирует адреса API и реализацию `fetchConfig`, `fetchData` и `deleteArticle` (сейчас — мок-функции, в W05–W08 — HTTP-запросы к Node.js + PostgreSQL).
    - `Articles.tsx` связывает `useDataTable`, компонент `DataTable`, панель поиска в `toolbar`, кастомный рендер ячеек (`renderCell`) и обработчики действий в `renderActions` («Редактировать» через роутер, «Удалить» через Modal + `deleteRow`).
 
 ---
 
-### Шаг D — Data Model (Зафиксировано 10.12.2026, уточнено 15.12.2026)
+### Шаг D — Data Model (Зафиксировано 10.12.2026, уточнено 15.12.2026, 22.12.2026, 23.12.2026 и 24.12.2026)
 
 **Разделение запросов:**
-1. `GET api/data-table/config/:entity` (например, `api/data-table/config/articles`) — запрашивается один раз при инициализации и кэшируется до перезагрузки страницы. Возвращает массив конфигураций колонок `IColumn[]`.
+1. `GET api/data-table/config/:entity` (например, `api/data-table/config/articles`) — запрашивается один раз при инициализации и кэшируется до перезагрузки страницы. Возвращает массив конфигураций колонок `IColumnConfig[]` (включая опциональный массив `filterOptions` для фильтруемых колонок, чтобы не делать отдельные сетевые запросы при клике по фильтру).
 2. `GET api/data-table/data/:entity` (например, `api/data-table/data/articles?sort=id,-createdAt&filter[category]=react,vue&page=3&limit=10`) — запрашивается при каждом изменении состояния таблицы.
 
 **Типы фронтенда (`react/src/shared/lib/table/types/table.type.ts`):**
 ```ts
-export interface IColumn {
+export interface IColumnConfig {
   id: number;
   name: string;
   label: string;
   isSortable: boolean;
   isFilterable: boolean;
+  filterOptions?: Array<{ label: string; value: string }>;
   order: number;
 }
 
@@ -91,6 +94,8 @@ export type TSortState = string[]; // Пример: ['status', '-createdAt']
 
 // Словарь «имя колонки -> массив выбранных значений» (единый тип string[] без ветвлений string | string[])
 export type TFiltersState = Record<string, string[]>; // Пример: { tag: ['method', 'hook'] }
+
+export type TTableStatus = 'loading' | 'success' | 'error';
 
 export interface ITableQueryParams {
   page?: number;
@@ -128,7 +133,7 @@ export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => n
 
 ---
 
-### Шаг I — Interface *(зафиксировано 11.12.2026; ядро реализовано 15.12.2026)*
+### Шаг I — Interface *(зафиксировано 11.12.2026; ядро реализовано 15.12.2026; хук реализован 23.12.2026)*
 
 **1. Чистое ядро (`shared/lib/table` — реализовано в `react/src/shared/lib/table/`):**
 - `updateSort: TUpdateSort` — переключает цикл сортировки по колонке (`none → asc → desc → none`) в массиве строк формата JSON:API (`updateSort.ts`).
@@ -137,49 +142,52 @@ export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => n
 - `updatePagination: TUpdatePagination` — обновляет текущую страницу и лимит с защитой `Math.max(1, ...)` (`updatePagination.ts`).
 - `getRowNumber: TGetRowNumber` — вычисляет сквозной номер строки `rowIndex + 1 + (page - 1) * limit` (`getRowNumber.ts`).
 
-**2. Хук `useDataTable<TData>` (входные параметры и возвращаемый интерфейс):**
+**2. Хук `useDataTable<TData>` (`react/src/shared/lib/table/hooks/useDataTable.ts` — реализовано 23.12.2026):**
 - **Входные аргументы (`IUseDataTableOptions<TData>`):**
-  - `fetchConfig: () => Promise<IColumn[]>` — загрузка конфигурации колонок (без аргументов, вызывается один раз при инициализации).
-  - `fetchData: (params?: ITableQueryParams) => Promise<ITableResponse<TData>>` — загрузка строк таблицы (первый вызов идёт без параметров — сервер возвращает 1-ю страницу с дефолтным лимитом; последующие вызовы передают актуальные `{ page, limit, sort, filters }`).
+  - `fetchConfig: () => Promise<IColumnConfig[]>` — загрузка конфигурации колонок (без аргументов, вызывается один раз при инициализации).
+  - `fetchData: (params?: ITableQueryParams, signal?: AbortSignal) => Promise<ITableResponse<TData>>` — загрузка строк таблицы с поддержкой отмены запроса через `AbortSignal` (первый вызов идёт без параметров — сервер возвращает 1-ю страницу с дефолтным лимитом; последующие вызовы передают актуальные `{ page, limit, sort, filters }` и `signal`).
   - `deleteRow?: (rowId: number | string) => Promise<void>` — опциональный метод удаления строки с последующим перезапросом текущей страницы данных.
 - **Возвращаемый объект (`IUseDataTableReturn<TData>`):**
   - Состояние данных и конфигурации:
-    - `columns: IColumn[]` — массив колонок из `fetchConfig` (в исходном виде без UI-заглушек);
+    - `columns: IColumnConfig[]` — массив колонок из `fetchConfig` (в исходном виде без UI-заглушек);
     - `rows: TData[]` — записи текущей страницы;
-    - `status: 'loading' | 'success' | 'error'` — текущий статус загрузки;
+    - `status: TTableStatus` (`'loading' | 'success' | 'error'`) — текущий статус загрузки;
     - `error: string | null` — текст ошибки при `status === 'error'`.
   - Состояние параметров таблицы:
     - `sort: TSortState` — текущее состояние сортировки (`string[]`);
     - `filters: TFiltersState` — текущее состояние фильтров (`Record<string, string[]>`);
     - `pagination: IPaginationState` — текущие `{ page, limit, total }`.
   - Методы управления:
-    - `handleSort: (column: string) => void` — пересчитывает `sort` через `updateSort`, сбрасывает `page = 1` и вызывает `fetchData`;
-    - `handleFilter: (column: string, value: string) => void` — пересчитывает `filters` через `updateFilter`, сбрасывает `page = 1` и вызывает `fetchData` (используется и фильтрами в шапке, и компонентом поиска в `toolbar`);
-    - `setPage: (page: number) => void` — обновляет текущую страницу и вызывает `fetchData`;
-    - `setLimit: (limit: number) => void` — обновляет лимит записей на странице, сбрасывает `page = 1` и вызывает `fetchData`;
-    - `deleteRow: (rowId: number | string) => Promise<void>` — вызывает переданный колбэк удаления и перезагружает данные.
-  - *Примечание по границе ответственности:* `useDataTable` работает только со серверным DTO (`IColumn[]` и `TData[]`) и не подмешивает служебные UI-колонки (номер строки, действия) в конфиг. Редактирование строки (`editRow`) является навигацией страницы (`/articles/:id/edit`), а не частью универсального хука.
+    - `handleSort: (column: string) => Promise<void>` — пересчитывает `sort` через `updateSort`, сбрасывает `page = PAGE` и вызывает `fetchData`;
+    - `handleFilters: (column: string, value: string) => Promise<void>` — пересчитывает `filters` через `updateFilter`, сбрасывает `page = PAGE` и вызывает `fetchData` (используется и фильтрами в шапке, и компонентом поиска в `toolbar`);
+    - `setPage: (page: number) => Promise<void>` — обновляет текущую страницу и вызывает `fetchData`;
+    - `setLimit: (limit: number) => Promise<void>` — обновляет лимит записей на странице, сбрасывает `page = PAGE` и вызывает `fetchData`;
+    - `deleteRow?: (rowId: number | string) => Promise<void>` — вызывает переданный колбэк удаления и перезагружает данные текущей страницы.
+  - *Примечание по границе ответственности:* `useDataTable` работает только со серверным DTO (`IColumnConfig[]` и `TData[]`) и не подмешивает служебные UI-колонки (номер строки, действия) в конфиг. Редактирование строки (`editRow`) является навигацией страницы (`/articles/:id/edit`), а не частью универсального хука.
 
-**3. UI-компонент `<DataTable<TData> />` (пропсы и слоты / рендер-пропсы):**
+**3. UI-компонент `<DataTable<TData extends { id: number | string }> />` (`IDataTableProps<TData>` в `table.type.ts`, компоненты в `react/src/shared/ui/DataTable/components/`):**
 - **Данные и состояния:** `columns`, `rows`, `sort`, `filters`, `pagination`, `status`, `error`.
-- **Колбэки:** `onSort`, `onFilter`, `onPageChange`, `onLimitChange`.
+- **Колбэки:** `onSortChange`, `onFilterChange`, `onPageChange`, `onLimitChange`, `onDeleteRow?`.
 - **Визуальные слоты и кастомизация ячеек:**
-  - `toolbar?: ReactNode` — слот над шапкой таблицы (например, под панель поиска; переданный компонент вызывает `handleFilter` из хука);
+  - `toolbar?: ReactNode` — слот над шапкой таблицы для панели поиска;
   - `showRowNumber?: boolean` — отрисовка служебной первой колонки со сквозным номером строки через `getRowNumber`;
-  - `renderCell?: Record<string, (row: TData, rowIndex: number) => ReactNode>` — кастомный рендер ячейки для конкретной колонки данных (внутри цикла по `columns` вызывается `renderCell[col.name](row, rowIndex)`, если задан);
+  - `renderCell?: Record<string, (row: TData, rowIndex: number) => ReactNode>` — кастомный рендер ячейки для конкретной колонки данных (внутри цикла по `columns` вызывается `renderCell[col.name](row, rowIndex)`, если задан, иначе выводится `String(row[col.name] ?? '')`);
   - `renderActions?: (row: TData) => ReactNode` — рендер-пропс для правой `sticky`-колонки действий (`morevert`), куда страница передаёт кнопки с методами из своего замыкания (навигация на редактирование, удаление через `deleteRow` из хука).
 
 ---
 
-### Шаг O — Optimizations *(зафиксировано 11.12.2026)*
-- **Сброс страницы:** при изменении сортировки, фильтров или `limit` текущая страница сбрасывается на `page = 1`.
+### Шаг O — Optimizations *(зафиксировано 11.12.2026; реализовано в `useDataTable` 23.12.2026)*
+- **Сброс страницы:** при изменении сортировки, фильтров или `limit` текущая страница сбрасывается на `page = 1` (`PAGE`).
 - **Пустой результат и ошибка:** при `status === 'success'` и `rows: []` вместо строк тела выводится заглушка «Нет данных» (шапка и панель фильтров остаются доступными, чтобы можно было снять фильтр); при `status === 'error'` выводится человекочитаемый текст ошибки с сервера без сброса текущих фильтров/сортировки.
-- **Защита от гонки запросов (Race Condition):** перед каждым новым запросом предыдущий незавершённый запрос отменяется через `AbortController` (плюс блокировка контролов сортировки, фильтров и пагинации на время `status === 'loading'`).
+- **Защита от гонки запросов и строгого режима (Race Condition & StrictMode):**
+  - В `useEffect` инициализации используется локальный флаг отмены `let ignore = false` в cleanup-функции (по рекомендации React 19 `react-hooks/set-state-in-effect`).
+  - В `loadData` перед каждым запросом вызывается `abortController.current?.abort()`, создаётся локальный `localAbortController = new AbortController()`, его `signal` передаётся в `fetchData(params, signal)`, а в `catch` проверяется `localAbortController.signal.aborted`.
+  - В UI предусмотрена блокировка контролов сортировки, фильтров и пагинации на время `status === 'loading'`.
 
 **Трассировка сценария (пройдена 11.12.2026 — клик по сортировке `createdAt` на 3-й странице):**
-1. Если `col.isSortable === false`, клик в шапке неактивен; иначе UI вызывает `onSort('createdAt')` (`handleSort` в хуке `useDataTable`).
-2. `handleSort` вызывает чистую функцию `nextSort = updateSort('createdAt', sort)` (возвращает обновлённый массив `TSortState`), фиксирует `nextPage = 1` и отменяет предыдущий запрос через `AbortController`.
-3. Хук переводит `status = 'loading'` (UI блокирует контролы) и делает один вызов `fetchData({ page: 1, limit, sort: nextSort, filters })`.
+1. Если `col.isSortable === false`, клик в шапке неактивен; иначе UI вызывает `onSortChange('createdAt')` (`handleSort` в хуке `useDataTable`).
+2. `handleSort` вызывает чистую функцию `nextSort = updateSort('createdAt', sort)` (возвращает обновлённый массив `TSortState`), фиксирует `page: PAGE` (`1`) и отменяет предыдущий запрос через `AbortController`.
+3. Хук переводит `status = 'loading'` (UI блокирует контролы) и делает один вызов `fetchData({ page: 1, limit, sort: nextSort, filters }, signal)`.
 4. При успехе обновляются `rows`, `pagination` и `status = 'success'`, шапка перерисовывает индикатор через `getColumnSortDirection('createdAt', sort)`; при ошибке — выставляется `status = 'error'` и `error` без сброса `sort`/`filters`.
 
 ---
@@ -192,7 +200,7 @@ export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => n
 - **Цена:** в `shared/lib/table` остаётся только управление параметрами запроса и математика пагинации, а мок-логика сортировки/фильтрации пишется в слое моков фичи.
 
 ### ADR-002: Инверсия зависимостей в `useDataTable` через колбэк `fetchData`
-- **Решение:** хук `useDataTable` живёт в `shared` и принимает `fetchData(query)` извне вместо прямых вызовов API внутри себя или внутри `shared/lib/table`.
+- **Решение:** хук `useDataTable` живёт в `shared/lib/table/hooks/` (не реэкспортируется из корневого `shared/lib/table/index.ts`, чтобы не тащить React-зависимости при переносе ядра во Vue на пост-R1 этапе) и принимает `fetchData(query, signal)` извне вместо прямых вызовов API внутри себя или внутри чистого ядра.
 - **Почему:** соблюдается правило слоёв (`shared` не знает о `features/articles`) и принцип SOLID (Dependency Inversion) — хук остаётся переиспользуемым для любой таблицы.
 - **Цена:** страница или фича сама связывает хук с конкретным API-методом.
 
@@ -202,22 +210,37 @@ export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => n
 - **Цена:** для определения направления сортировки конкретной колонки в шапке нужен небольшой хелпер-парсер префикса `'-'` в чистом ядре.
 
 ### ADR-004: Разделение серверного конфига колонок и служебных UI-колонок (11.12.2026)
-- **Решение:** хук `useDataTable` отдаёт массив колонок `IColumn[]` в том виде, в каком он пришёл с сервера, а служебные колонки (сквозной номер строки и `sticky`-колонка действий) подключаются на уровне `<DataTable />` через `showRowNumber` и рендер-пропс `renderActions`.
-- **Почему:** не смешиваются типы данных DTO и UI-заглушки без полей/сортировки, а сам хук остаётся переиспользуемым в таблицах без нумерации или без меню действий.
+- **Решение:** хук `useDataTable` отдаёт массив колонок `IColumnConfig[]` в том виде, в каком он пришёл с сервера (с опциональными `filterOptions` из справочников), а служебные колонки (сквозной номер строки и `sticky`-колонка действий) подключаются на уровне `<DataTable />` через `showRowNumber` и рендер-пропс `renderActions`.
+- **Почему:** не смешиваются типы данных DTO и UI-заглушки без полей/сортировки, не делаются лишние сетевые запросы при клике на фильтр, а сам хук остаётся переиспользуемым в таблицах без нумерации или без меню действий.
 - **Цена:** в `<DataTable />` добавляются отдельные пропсы `showRowNumber`, `renderCell` и `renderActions`.
 
 ---
 
-## 3. План реализации (обновлён 18.12.2026)
+## 3. План реализации (обновлён 24.12.2026 по `02-phase-1-dec-feb-2027-v2.md`)
 
 - **Сессия 1 (Ср, 09.12.2026) — Выполнено:** шаги **R** и **A** по RADIO-мини.
 - **Сессия 2 (Чт, 10.12.2026) — Выполнено:** закрыт шаг **D** (модель данных, эндпоинты `config` / `data`, формат JSON:API для сортировки) и зафиксированы контракты чистого ядра и входа хука на шаге **I**.
 - **Сессия 3 (Пт, 11.12.2026) — Выполнено:** полностью закрыт цикл **RADIO** (шаги **I**, **O**, трассировка) и написаны файлы типов чистого ядра `react/src/shared/lib/table/types/table.type.ts` и `index.ts`.
 - **Сессия 4 (Пн, 14.12.2026) — Выполнено:** реализованы и отрефакторены чистые функции сортировки `updateSort.ts` и `getColumnSortDirection.ts` в `react/src/shared/lib/table/`.
-- **Сессия 5 (Вт, 15.12.2026) — Выполнено:** завершено чистое ядро `react/src/shared/lib/table/` (`updateFilter.ts`, `updatePagination.ts`, `getRowNumber.ts`, `index.ts`, функциональные типы в `table.type.ts` и `TFiltersState = Record<string, string[]>`), настроено правило ESLint `@typescript-eslint/no-unused-vars`. Unit-тесты ядра пропущены ради сохранения темпа.
+- **Сессия 5 (Вт, 15.12.2026) — Выполнено:** завершено чистое ядро `react/src/shared/lib/table/` (`updateFilter.ts`, `updatePagination.ts`, `getRowNumber.ts`, `index.ts`, функциональные типы в `table.type.ts` и `TFiltersState = Record<string, string[]>`), настроено правило ESLint `@typescript-eslint/no-unused-vars`. Unit-тесты ядра перенесены на пост-R1 этап ради сохранения темпа.
 - **Сессии 6–8 (Ср–Пт, 16–18.12.2026) — Выполнено:**
   - зафиксированы типы `IArticle` и `IArticleDTO` (`react/src/features/articles/types/`);
   - созданы статичные моки в `react/src/features/articles/api/mock/` (`mockDictionaries.ts`, `mockArticles.ts`, `mockArticlesConfig.ts`, `mockArticlesDTO.ts` на 25 записей);
-  - реализованы `randomDelay` (`shared/helpers`), `fetchConfig` (`features/articles/api/fetchConfig.ts`) и `fetchData` (`features/articles/api/fetchData.ts`: фильтрация по скалярным полям и массивам тегов через `Set<string>` и type guard `isKeyInArticle`, предпарсинг `sortOptions`, мультисортировка с приоритетами через `Intl.Collator('ru')` и `compareValues`, расчёт `total` после фильтрации и пагинация срезом `.slice((page - 1) * limit, page * limit)`).
-- **Следующий шаг (Пн, 21.12.2026, старт W03, `05:40–08:40`):** дописать поиск по подстроке `title` в `fetchData.ts`, реализовать `deleteRow` в `features/articles/api/` и перейти к React-адаптеру `useDataTable`.
-- **Далее (W03):** реализовать UI-компонент `DataTable`, подключить на `/articles` и перенести чистое ядро `shared/lib/table` во `vue/` без правок.
+  - реализованы `randomDelay` (`shared/helpers`), `fetchConfig` (`features/articles/api/fetchConfig.ts`) и базовая выборка `fetchData` (`features/articles/api/fetchData.ts`).
+- **Сессия 9 (Пн, 21.12.2026, старт W03) — Выполнено:** полностью закрыт слой мок-API статей (`react/src/features/articles/api/`):
+  - в `fetchData.ts` добавлен регистронезависимый поиск по подстроке `title` (от 3 символов с `.trim()`) в комбинации по `AND` с фильтрами по скалярным полям и массивам тегов;
+  - в `mockArticlesDTO.ts` добавлено изменяемое in-memory состояние списка с функциями `getMockArticlesDTO`, `deleteMockArticle` и `restoreMockArticles`;
+  - согласован контракт `TDeleteArticle = (articleId: number | string) => Promise<void>` и необязательный `params?: ITableQueryParams` в `TFetchData` (`api.type.ts`), реализован `deleteArticle.ts`.
+- **Сессия 10 (Вт, 22.12.2026, W03) — Выполнено:** заложен каркас React-адаптера `useDataTable` (`react/src/shared/lib/table/hooks/useDataTable.ts`) и инициализация через `Promise.all` с флагом отмены `ignore`.
+- **Сессия 11 (Ср, 23.12.2026, W03) — Выполнено:**
+  - завершён React-адаптер `useDataTable` (`react/src/shared/lib/table/hooks/useDataTable.ts`): добавлены защита от гонки запросов через `AbortController` + `useRef`, передача `signal` в `fetchData` (и поддержка `AbortSignal` в `features/articles/api/fetchData.ts`), обработчики `handleSort`, `handleFilters`, `setPage`, `setLimit` (со сбросом `page = PAGE`) и `deleteRow` (с `try / catch` без отмены мутации);
+  - добавлены `TTableStatus` и интерфейс пропсов `IDataTableProps<TData>` в `react/src/shared/lib/table/types/table.type.ts`;
+  - заложен базовый каркас компонента `react/src/shared/ui/DataTable/DataTable.tsx` и `index.ts`.
+- **Сессия 12 (Чт, 24.12.2026, W03) — Выполнено:**
+  - в `IColumnConfig` (`table.type.ts`) и `mockArticlesConfig.ts` добавлено поле `filterOptions` из `mockDictionaries.ts` (для `category`, `status`, `tags`; для `title` и `author` `isFilterable: false`);
+  - выбран CSS Modules (`*.module.css`) для быстрой сборки до R1;
+  - UI-компоненты таблицы перенесены из `shared/lib/table/components/` в `react/src/shared/ui/DataTable/components/` (`DataTable/DataTable.tsx`, `DataTable/DataTable.module.css`, `Filters/Filters.tsx`, `index.ts`);
+  - в `DataTable.tsx` добавлено ограничение дженерика `TData extends { id: number | string }`, отрисовка иконок сортировки (`↑` / `↓` / `↕`), вызов `onSortChange`, интеграция `<Filters />` и безопасный рендер ячеек (`renderCell` + fallback).
+- **Следующая сессия W03 (Пт, 25.12.2026, `5 / 5` на W03) — Закрытие `DataTable` на React:** дописать UI-компонент `<DataTable />` (чекбоксы и закрытие по клику вне в `Filters.tsx`, `showRowNumber`, `renderActions`, пагинация, ветки статусов `loading / error / empty`, локальные классы в `DataTable.module.css`) и подключить таблицу на странице `/articles` с панелью поиска в `toolbar`.
+- **Далее (W05–W10, 4 янв – 19 фев 2027):** перевод `fetchConfig`, `fetchData` и `deleteArticle` с моков на реальный API (`Node.js + PostgreSQL` в W05–W08), деплой (W09) и подключение поля AI-поиска в `toolbar` таблицы (`POST /api/articles/ai-filter` в W10).
+- **Пост-R1 (после 28 февраля 2027):** перенос чистого ядра `shared/lib/table` во `vue/` без правок, создание Vue-адаптера и компонента таблицы, а также написание unit-тестов ядра.

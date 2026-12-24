@@ -22,7 +22,7 @@ const compareValues = (a: unknown, b: unknown, direction: 1 | -1) => {
   return 0;
 };
 
-export const fetchData: TFetchData<IArticleDTO> = async (params) => {
+export const fetchData: TFetchData<IArticleDTO> = async (params, signal) => {
   const { page = PAGE, limit = PAGE_LIMIT, sort = [], filters = {} } = params ?? {};
 
   const filtersSet: Record<string, Set<string>> = {};
@@ -80,6 +80,10 @@ export const fetchData: TFetchData<IArticleDTO> = async (params) => {
   updatedArticles = updatedArticles.slice((page - 1) * limit, page * limit);
 
   await randomDelay();
+
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
 
   return {
     data: updatedArticles,
