@@ -1,6 +1,6 @@
 # HANDOFF — admin-templates
 
-Контекст учебного проекта для передачи между диалогами. Обновлён: 24.12.2026.
+Контекст учебного проекта для передачи между диалогами. Обновлён: 25.12.2026.
 
 ## Цель
 
@@ -22,7 +22,7 @@
 - `docs/<тема>.md` (сейчас `docs/routing.md`, `docs/data-table.md`) — детальный дизайн (RADIO), прогресс и решения по
   конкретному модулю (детали модуля хранятся там, в `HANDOFF.md` не дублируются).
 
-## ⚠ Текущий этап, график до R1 и срок (обновлено 24.12.2026)
+## ⚠ Текущий этап, график до R1 и срок (обновлено 25.12.2026)
 
 **Роутинг ОБЯЗАТЕЛЬНО закончить до 8 декабря 2026** (сдвиг на 1 неделю из-за потери недели при
 перенастройке инструментов; если не будет форс-мажоров) — **выполнено в срок (08.12.2026)**.
@@ -32,15 +32,15 @@
 
 ### Актуальный бюджет и пошаговый график Фазы 1 (56 будних утренних сессий до R1):
 - **W01–W02 (7–18 дек) — Выполнено (`10 / 10` сессий):** закрыт роутинг React (08.12), завершён цикл RADIO и чистое ядро `shared/lib/table` (15.12), созданы статичные моки, `fetchConfig` и выборка `fetchData` (18.12).
-- **W03 (21–25 дек, 5 сессий — выполнено `4 / 5`):**
+- **W03 (21–25 дек) — Выполнено (`5 / 5` сессий):**
   - *Пн 21.12 (`1 / 5`):* поиск по подстроке `title`, изменяемое in-memory состояние моков и `deleteArticle.ts`.
   - *Вт 22.12 (`2 / 5`):* каркас React-адаптера `useDataTable` (`shared/lib/table/hooks/useDataTable.ts`) и `Promise.all` с флагом `ignore`.
   - *Ср 23.12 (`3 / 5`):* завершён `useDataTable` (защита от гонок через `AbortController`, поддержка `signal` в `fetchData.ts`, сброс `page = PAGE`, `try / catch` в `deleteRow`, `IDataTableProps<TData>`).
   - *Чт 24.12 (`4 / 5`):* `filterOptions` из `mockDictionaries.ts` в `IColumnConfig` и `mockArticlesConfig.ts`, выбор CSS Modules (`*.module.css`), перенос UI-компонентов в `react/src/shared/ui/DataTable/components/` (`DataTable/DataTable.tsx`, `DataTable/DataTable.module.css`, `Filters/Filters.tsx`, `index.ts`), `TData extends { id: number | string }`, иконки сортировки (`↑` / `↓` / `↕`) и безопасный рендер ячеек.
-  - *Пт 25.12 (`5 / 5`, следующий шаг):* дописать UI-компонент `<DataTable />` (чекбоксы и закрытие по клику вне в `Filters.tsx`, `showRowNumber`, `renderActions`, пагинация, состояния `loading / empty / error`, локальные классы в `DataTable.module.css`) и подключить таблицу на `/articles` с панелью поиска в `toolbar`.
+  - *Пт 25.12 (`5 / 5`):* очищены типы чистого ядра `shared/lib/table/types/table.type.ts` от импортов React (`IDataTableProps` вынесен в `shared/ui/DataTable/types/`), завершён управляемый компонент `Filters.tsx` + `Filters.module.css` (чекбоксы, подсветка активного фильтра, закрытие по `pointerdown` при `isOpen`), добавлены `showRowNumber`, `renderActions`, условные контролы сортировки/фильтров и визуальный статус `loading` (`opacity: 0.5` без блокировки контролов) в `DataTable.tsx`, заложен каркас `RenderActions.tsx` и подключён `<DataTable />` на странице `Articles.tsx`.
 - **W04 (28 дек – 3 янв):** новогодняя пауза в коде и контенте (только 2 повторных решения алгоритмов по 20 мин + ежедневный Anki).
 - **W05–W08 (4–29 янв, 20 сессий с коэффициентом `×2` на теорию и практику):**
-  - *W05–W06 (4–15 янв, 10 сессий):* теория HTTP/REST, архитектура Node.js, поднятие Fastify/Express + TS; теория реляционных БД, подключение облачного PostgreSQL (Neon/Supabase); схема 4 таблиц (`categories`, `tags`, `articles`, `article_tags`), миграции, сиды; `GET /api/data-table/config/articles` и `DELETE /api/articles/:id`.
+  - *W05–W06 (4–15 янв, 10 сессий):* финализация мелких UI-деталей `DataTable` / `Articles.tsx` (пагинация, `empty`, `getRowNumber`, обработчики в `RenderActions`, `renderCell`, `toolbar`); теория HTTP/REST, архитектура Node.js, поднятие Fastify/Express + TS; теория реляционных БД, подключение облачного PostgreSQL (Neon/Supabase); схема 4 таблиц (`categories`, `tags`, `articles`, `article_tags`), миграции, сиды; `GET /api/data-table/config/articles` и `DELETE /api/articles/:id`.
   - *W07–W08 (18–29 янв, 10 сессий):* теория SQL (`JOIN`, `EXISTS`, `ILIKE`, `LIMIT/OFFSET`, индексы); параметризованный запрос `GET /api/data-table/data/articles` (фильтры, мультисортировка по белому списку, пагинация + `COUNT`); настройка CORS, переключение фронтенда с моков на реальный API и сквозная отладка.
 - **W09 (1–6 фев, 5 сессий):** деплой каркаса фронта и бэка (VPS/PaaS, Docker, env, GitHub Actions) до AI-фичи.
 - **W10 (8–19 фев, 10 сессий):** AI-фича (`POST /api/articles/ai-filter` — естественный язык → валидированные через Zod фильтры) и подключение поля AI-поиска в `toolbar` таблицы.
@@ -87,7 +87,7 @@
   - Реализованы и отрефакторены до эталонного вида `react/src/shared/lib/table/updateSort.ts` (декларативный вариант через `findIndex` / `map` / `filter` с относительным импортом `./types`) и `react/src/shared/lib/table/getColumnSortDirection.ts` (принимает `(column, sortState)` и возвращает `'asc' | 'desc' | undefined` для отрисовки стрелок в UI-шапке).
 - Сессия 15.12.2026 (завершение чистого ядра `shared/lib/table`):
   - Упрощён тип `TFiltersState` до `Record<string, string[]>` (всегда массив выбранных значений), добавлены функциональные сигнатуры `TUpdateSort`, `TGetColumnSortDirection`, `TUpdateFilter`, `TUpdatePagination`, `TGetRowNumber` в `react/src/shared/lib/table/types/table.type.ts`.
-  - Реализованы оставшиеся чистые функции ядра `updateFilter.ts` (через `??` и деструктуризацию `{ [column]: _, ...rest }` при очистке пустого ключа), `updatePagination.ts` (с защитой `Math.max(1, ...)`), `getRowNumber.ts` и barrel-экспорт `index.ts`. Настроено правило `@typescript-eslint/no-unused-vars` (`ignoreRestSiblings: true`, `varsIgnorePattern: '^_'`) в `react/eslint.config.js`.
+  - Реализованы оставшиеся чистые функции ядра `updateFilter.ts` (через `??` и деструктуризацию `{ [column]: _, ...rest }` при очистке пустого ключа), `updatePagination.ts` (с защитой `Math.max(1, ...)`), `getRowNumber.ts` и barrel-экспорт `index.ts`. Настроено правило ESLint `@typescript-eslint/no-unused-vars` (`ignoreRestSiblings: true`, `varsIgnorePattern: '^_'`) в `react/eslint.config.js`.
   - Принято решение пропустить unit-тесты ядра на текущем этапе для сокращения лага и сразу перейти к мок-API статей и React-адаптеру `useDataTable`.
 - Сессии 16–18.12.2026 (типы статей, статичные моки и базовая выборка в `features/articles/`, закрытие W02 `5 / 5`):
   - Зафиксированы типы `IArticle` и `IArticleDTO` (`react/src/features/articles/types/article.type.ts` и `types/index.ts`).
@@ -107,6 +107,11 @@
   - В `IColumnConfig` (`table.type.ts`) и `mockArticlesConfig.ts` добавлено поле `filterOptions` из `mockDictionaries.ts` (для `category`, `status`, `tags`; для `title` и `author` `isFilterable: false`).
   - Выбран CSS Modules (`*.module.css`) для быстрой сборки до R1; UI-компоненты таблицы перенесены из `shared/lib/table/components/` в `react/src/shared/ui/DataTable/components/` (`DataTable/DataTable.tsx`, `DataTable/DataTable.module.css`, `Filters/Filters.tsx`, `index.ts`).
   - В `DataTable.tsx` добавлено ограничение дженерика `TData extends { id: number | string }`, отрисовка иконок сортировки (`↑` / `↓` / `↕`), вызов `onSortChange`, интеграция `<Filters />` и безопасный рендер ячеек (`renderCell` + fallback).
+- Сессия 25.12.2026 (закрытие W03 `5 / 5` — изоляция типов ядра, управляемые фильтры и интеграция `DataTable` на `/articles`):
+  - Из `react/src/shared/lib/table/types/table.type.ts` убраны импорты React (`ReactNode`, `IDataTableProps` вынесены в `react/src/shared/ui/DataTable/types/`), добавлен тип `IColumnConfigFilterOptions`.
+  - Реализован управляемый компонент `Filters.tsx` + `Filters.module.css` (чекбоксы опций, подсветка активного фильтра `.filterButtonActive`, toggle открытия и закрытие по `pointerdown` вне поповера при `isOpen`).
+  - В `DataTable.tsx` + `DataTable.module.css` добавлены условный рендер сортировки/фильтров по `isSortable` и `isFilterable && filterOptions`, колонки `showRowNumber` и `renderActions`, вывод ошибки и визуальная индикация загрузки (`opacity: 0.5` без блокировки контролов).
+  - Заложен каркас `RenderActions.tsx` + `RenderActions.module.css` и подключён `<DataTable />` на странице `react/src/pages/Articles.tsx` (задачи на дошлифовку UI после паузы W04: пагинация, `empty`, `getRowNumber`, привязка действий «Редактировать» / «Удалить» в `RenderActions`, `renderCell` и `toolbar`).
 - Мелкие улучшения на будущее по роутингу (не блокируют срез): вынести `createBrowserRouter` и
   `getMenuItems(routes)` на уровень модуля, заменить `<div onClick>` выхода в `Layout` на `<button>`.
 

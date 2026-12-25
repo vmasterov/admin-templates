@@ -1,0 +1,27 @@
+.filters {
+    position: relative;
+}
+
+.filtersList {
+    position: absolute;
+    border: 1px solid #000;
+    text-align: left;
+    z-index: 1;
+    background-color: #fff;
+    box-shadow: 1px 5px 10px rgba(0,0,0,0.3);
+}
+
+.filterLabel {
+    white-space: nowrap;
+    padding: 5px 10px;
+    display: block;
+}
+
+.filterLabel:hover {
+    background-color: #efefef;
+    cursor: pointer;
+}
+
+.filterButtonActive {
+    color: #b40000;
+}
