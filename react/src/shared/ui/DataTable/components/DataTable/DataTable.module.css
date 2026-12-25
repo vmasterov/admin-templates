@@ -1,9 +1,14 @@
-table {
+.table {
     border: 1px solid black;
     border-collapse: collapse;
+    width: 100%;
 }
 
-th, td {
+.tbody {
+    opacity: 0.5;
+}
+
+.th, .td {
     padding: 5px;
     border: 1px solid black;
 }
@@ -11,4 +16,5 @@ th, td {
 .thContent {
     display: flex;
     gap: 5px;
+    align-items: center;
 }

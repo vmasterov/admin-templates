@@ -12,5 +12,4 @@ export type {
   TGetRowNumber,
   IUseDataTableOptions,
   IUseDataTableReturn,
-  IDataTableProps,
 } from './table.type';

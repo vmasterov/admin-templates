@@ -57,7 +57,7 @@ export const mockArticlesConfig: IColumnConfig[] = [
     id: 7,
     name: 'author',
     label: 'Автор',
-    isSortable: false,
+    isSortable: true,
     isFilterable: false,
     order: 7,
   },

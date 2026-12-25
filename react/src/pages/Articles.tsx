@@ -3,6 +3,8 @@ import { fetchData } from '@/features/articles/api/fetchData';
 import { fetchConfig } from '@/features/articles/api/fetchConfig';
 import { deleteArticle } from '@/features/articles/api/deleteArticle';
 import { DataTable } from '@/shared/ui/DataTable/components';
+import type { IArticleDTO } from '@/features/articles/types/article.type.ts';
+import { RenderActions } from '@/shared/ui/DataTable/components/RenderActions/RenderActions.tsx';
 
 export function Articles() {
   const {
@@ -19,6 +21,11 @@ export function Articles() {
     setLimit,
     deleteRow,
   } = useDataTable({ fetchData, fetchConfig, deleteRow: deleteArticle });
+
+  const renderActions = (row: IArticleDTO) => {
+    return <RenderActions />;
+  };
+
   return (
     <>
       <h1>Статьи</h1>
@@ -36,6 +43,7 @@ export function Articles() {
         onLimitChange={setLimit}
         onDeleteRow={deleteRow}
         showRowNumber
+        renderActions={renderActions}
       />
     </>
   );

@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react';
+export interface IColumnConfigFilterOptions {
+  label: string;
+  value: string;
+}
 
 export interface IColumnConfig {
   id: number;
@@ -6,7 +9,7 @@ export interface IColumnConfig {
   label: string;
   isSortable: boolean;
   isFilterable: boolean;
-  filterOptions?: Array<{ label: string; value: string }>;
+  filterOptions?: IColumnConfigFilterOptions[];
   order: number;
 }
 
@@ -74,23 +77,4 @@ export interface IUseDataTableReturn<TData> {
   setPage: (page: number) => Promise<void>;
   setLimit: (limit: number) => Promise<void>;
   deleteRow?: (rowId: number | string) => Promise<void>;
-}
-
-export interface IDataTableProps<TData> {
-  rows: TData[];
-  columns: IColumnConfig[];
-  sort: TSortState;
-  filters: TFiltersState;
-  pagination: IPaginationState;
-  error: string | null;
-  status: TTableStatus;
-  onSortChange: (column: string) => Promise<void>;
-  onFilterChange: (column: string, value: string) => Promise<void>;
-  onPageChange: (page: number) => Promise<void>;
-  onLimitChange: (limit: number) => Promise<void>;
-  onDeleteRow?: (rowId: number | string) => Promise<void>;
-  toolbar?: boolean;
-  showRowNumber?: boolean;
-  renderCell?: Record<string, (row: TData, rowIndex: number) => ReactNode>;
-  renderActions?: (row: TData) => ReactNode;
 }
