@@ -1,8 +1,7 @@
-import type { TSortState } from '@/shared/lib/table/types';
-import { getColumnSortDirection } from '@/shared/lib/table';
 import styles from './DataTable.module.css';
 import { Filters } from '@/shared/ui/DataTable/components';
 import type { IDataTableProps } from '../../types';
+import { Sort } from '@/shared/ui/DataTable/components/Sort/Sort.tsx';
 
 export function DataTable<TData extends { id: number | string }>({
   rows,
@@ -22,19 +21,6 @@ export function DataTable<TData extends { id: number | string }>({
   renderCell,
   renderActions,
 }: IDataTableProps<TData>) {
-  const getSortIcon = (columnName: string, sort: TSortState) => {
-    const direction = getColumnSortDirection(columnName, sort);
-
-    switch (direction) {
-      case 'asc':
-        return '↑';
-      case 'desc':
-        return '↓';
-      default:
-        return '↕';
-    }
-  };
-
   return (
     <>
       {status === 'error' && error}
@@ -47,11 +33,7 @@ export function DataTable<TData extends { id: number | string }>({
                 <div className={styles.thContent}>
                   <div>{column.label}</div>
                   {column.isSortable && (
-                    <div>
-                      <button onClick={() => onSortChange(column.name)}>
-                        {getSortIcon(column.name, sort)}
-                      </button>
-                    </div>
+                    <Sort sort={sort} columnName={column.name} onSortChange={onSortChange} />
                   )}
                   {column.isFilterable && column.filterOptions && (
                     <Filters
