@@ -1,6 +1,6 @@
 # DataTable — дизайн и план реализации
 
-Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026); чистое ядро `react/src/shared/lib/table/` полностью реализовано (15.12.2026); мок-API статей `react/src/features/articles/api/` полностью реализован (21.12.2026); React-адаптер `useDataTable` завершён (23.12.2026); закрыта неделя W03 (`5 / 5`): UI-компонент `DataTable`, управляемые фильтры `Filters`, каркас `RenderActions`, разделение типов и базовое подключение на `/articles` (25.12.2026)**.
+Модуль универсальной таблицы данных (`shared/lib/table` + `shared/ui/DataTable`) и её применение на странице `/articles`. Статус: **цикл RADIO полностью закрыт (11.12.2026); чистое ядро `react/src/shared/lib/table/` полностью реализовано (15.12.2026); мок-API статей `react/src/features/articles/api/` полностью реализован (21.12.2026); React-адаптер `useDataTable` завершён (23.12.2026); закрыта неделя W03 (`5 / 5`): UI-компонент `DataTable`, управляемые фильтры `Filters`, разделение типов и базовое подключение на `/articles` (25.12.2026); выделен универсальный `Dropdown`, декомпозирован `Sort` и подключены глобальные стили (29.12.2026)**.
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### Шаг R — Requirements (Требования и границы)
 
-**Входит в базовую версию (вертикальный срез `/articles` до R1 — 28 февраля 2027):**
+**Входит в базовую версию (вертикальный срез `/articles` до R1 — начало марта 2027):**
 - **Колонки таблицы статей:**
   1. Сквозной порядковый номер строки (не меняется при сортировке, считается от текущей страницы).
   2. ID статьи.
@@ -54,11 +54,12 @@
    - Хранит реактивное состояние параметров (`pagination: { page, limit, total }`, `sort`, `filters`), конфигурации колонок (`columns`), данных (`rows`) и статуса запроса (`status`, `error`).
    - Принимает снаружи функции `fetchConfig()`, `fetchData(params, signal)` и `deleteRow(rowId)` (принцип инверсии зависимостей — SOLID **D**): хук оперирует только стандартизированными контрактами и ничего не знает об URL эндпоинтов, сущности `Article` или UI-разметке колонок.
    - При действиях пользователя вызывает чистые функции ядра для расчёта нового состояния, сбрасывает `page = 1` при изменении сортировки, фильтров или лимита и запускает `fetchData(nextParams, signal)`.
-3. **UI-компонент (`shared/ui/DataTable/components/` + `shared/ui/DataTable/types/`):**
-   - Глупый (presentational) компонент со стилями CSS Modules (`DataTable.module.css`, `Filters.module.css`, `RenderActions.module.css`), разбитый на подкомпоненты: контейнер с ветками `loading / error / empty`, слот панели инструментов (`toolbar`), хедер (заголовки колонок из `columns`, кнопки сортировки при `isSortable`, выпадающие фильтры `Filters` при `isFilterable && filterOptions`), тело таблицы (опциональная первая колонка с номером строки, ячейки данных с поддержкой `renderCell` и правая `sticky`-колонка действий через `renderActions` / `RenderActions`) и пагинация.
+3. **UI-компоненты (`shared/ui/Dropdown/` + `shared/ui/DataTable/components/` + `shared/ui/DataTable/types/`):**
+   - Универсальный поповер `Dropdown` (`shared/ui/Dropdown/`): управляет открытием/закрытием по клику вне (`pointerdown`), опциональным закрытием при клике на контент (`closeOnContentClick`) и автовыравниванием по правому краю (`alignRight` через `useLayoutEffect` + `getBoundingClientRect()`), чтобы меню не выходило за пределы viewport.
+   - Глупый (presentational) компонент `DataTable` со стилями CSS Modules (`DataTable.module.css`, `Sort.module.css`, `Filters.module.css`, `RenderActions.module.css`), разбитый на подкомпоненты: контейнер с ветками `loading / error / empty`, слот панели инструментов (`toolbar`), хедер (заголовки колонок из `columns`, кнопки сортировки `<Sort />` при `isSortable`, выпадающие фильтры `<Filters />` поверх `<Dropdown />` при `isFilterable && filterOptions`), тело таблицы (опциональная первая колонка с номером строки, ячейки данных с поддержкой `renderCell` и правая `sticky`-колонка действий через `renderActions` / `<Dropdown />`) и пагинация.
    - Получает все данные и колбэки через пропсы; сам решает, как отрисовывать служебные UI-колонки, не меняя серверный конфиг `columns`.
 4. **Фича и страница (`features/articles` + `pages/Articles.tsx`):**
-   - `features/articles/api` инкапсулирует адреса API и реализацию `fetchConfig`, `fetchData` и `deleteArticle` (сейчас — мок-функции, в W05–W08 — HTTP-запросы к Node.js + PostgreSQL).
+   - `features/articles/api` инкапсулирует адреса API и реализацию `fetchConfig`, `fetchData` и `deleteArticle` (сейчас — мок-функции, в январе 2027 — HTTP-запросы к Node.js + PostgreSQL).
    - `Articles.tsx` связывает `useDataTable`, компонент `DataTable`, панель поиска в `toolbar`, кастомный рендер ячеек (`renderCell`) и обработчики действий в `renderActions` («Редактировать» через роутер, «Удалить» через Modal + `deleteRow`).
 
 ---
@@ -94,7 +95,7 @@ export interface IPaginationState {
 
 // Компактный формат в стиле стандарта JSON:API:
 // префикс '-' означает убывание ('desc'), отсутствие префикса — возрастание ('asc').
-// Сразу готов к сериализации в query-строку (?sort=status,-createdAt) и жёстко хранит приоритет колонок.
+// Сразу готов к сериализации в query-строку (?Sort=status,-createdAt) и жёстко хранит приоритет колонок.
 export type TSortState = string[]; // Пример: ['status', '-createdAt']
 
 // Словарь «имя колонки -> массив выбранных значений» (единый тип string[] без ветвлений string | string[])
@@ -177,17 +178,18 @@ export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => n
   - `toolbar?: ReactNode` — слот над шапкой таблицы для панели поиска;
   - `showRowNumber?: boolean` — отрисовка служебной первой колонки со сквозным номером строки через `getRowNumber`;
   - `renderCell?: Record<string, (row: TData, rowIndex: number) => ReactNode>` — кастомный рендер ячейки для конкретной колонки данных (внутри цикла по `columns` вызывается `renderCell[col.name](row, rowIndex)`, если задан, иначе выводится `String(row[col.name] ?? '')`);
-  - `renderActions?: (row: TData) => ReactNode` — рендер-пропс для правой `sticky`-колонки действий (`morevert` / `<RenderActions />`), куда страница передаёт кнопки с методами из своего замыкания (навигация на редактирование, удаление через `deleteRow` из хука).
+  - `renderActions?: (row: TData) => ReactNode` — рендер-пропс для правой `sticky`-колонки действий (`morevert` / `<Dropdown />`), куда страница передаёт кнопки с методами из своего замыкания (навигация на редактирование, удаление через `deleteRow` из хука).
 
 ---
 
-### Шаг O — Optimizations *(зафиксировано 11.12.2026; реализовано в `useDataTable` 23.12.2026; уточнено 25.12.2026)*
+### Шаг O — Optimizations *(зафиксировано 11.12.2026; реализовано в `useDataTable` 23.12.2026; уточнено 25.12.2026 и 29.12.2026)*
 - **Сброс страницы:** при изменении сортировки, фильтров или `limit` текущая страница сбрасывается на `page = 1` (`PAGE`).
 - **Пустой результат и ошибка:** при `status === 'success'` и `rows: []` вместо строк тела выводится заглушка «Нет данных» (шапка и панель фильтров остаются доступными, чтобы можно было снять фильтр); при `status === 'error'` выводится человекочитаемый текст ошибки с сервера без сброса текущих фильтров/сортировки.
 - **Защита от гонки запросов и строгого режима (Race Condition & StrictMode):**
   - В `useEffect` инициализации используется локальный флаг отмены `let ignore = false` в cleanup-функции (по рекомендации React 19 `react-hooks/set-state-in-effect`).
   - В `loadData` перед каждым запросом вызывается `abortController.current?.abort()`, создаётся локальный `localAbortController = new AbortController()`, его `signal` передаётся в `fetchData(params, signal)`, а в `catch` проверяется `localAbortController.signal.aborted`.
   - **Отзывчивый UI без блокировки контролов при `status === 'loading'` (уточнено 25.12.2026):** контролы сортировки, фильтров и пагинации остаются доступными во время загрузки, так как новый запрос автоматически отменяет предыдущий через `AbortController`; состояние загрузки отображается визуально полупрозрачностью тела таблицы (`opacity: 0.5`). Блокировка (`disabled`) применяется только к кнопкам деструктивных мутаций (удаление).
+- **Позиционирование выпадающих списков относительно границ viewport (29.12.2026):** в `Dropdown` перед отрисовкой кадра в `useLayoutEffect` выполняется замер `getBoundingClientRect().right > document.documentElement.clientWidth`; если поповер выходит за правый край экрана, применяется `alignRight` (`right: 0`) без визуального скачка, а при закрытии флаг сбрасывается.
 
 **Трассировка сценария (пройдена 11.12.2026 — клик по сортировке `createdAt` на 3-й странице):**
 1. Если `col.isSortable === false`, клик в шапке неактивен; иначе UI вызывает `onSortChange('createdAt')` (`handleSort` в хуке `useDataTable`).
@@ -226,7 +228,7 @@ export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => n
 
 ---
 
-## 3. План реализации (обновлён 25.12.2026 по `02-phase-1-dec-feb-2027-v2.md`)
+## 3. План реализации (обновлён 29.12.2026 по `02-phase-1-dec-feb-2027-v2.md`)
 
 - **Сессия 1 (Ср, 09.12.2026) — Выполнено:** шаги **R** и **A** по RADIO-мини.
 - **Сессия 2 (Чт, 10.12.2026) — Выполнено:** закрыт шаг **D** (модель данных, эндпоинты `config` / `data`, формат JSON:API для сортировки) и зафиксированы контракты чистого ядра и входа хука на шаге **I**.
@@ -255,7 +257,11 @@ export type TGetRowNumber = (page: number, limit: number, rowIndex: number) => n
   - очищены типы чистого ядра `react/src/shared/lib/table/types/table.type.ts` от импортов React (`ReactNode`, `IDataTableProps` перенесены в `react/src/shared/ui/DataTable/types/`, добавлен `IColumnConfigFilterOptions`);
   - завершён управляемый компонент `Filters.tsx` + `Filters.module.css` (чекбоксы опций, индикация активного фильтра, toggle по кнопке и закрытие по `pointerdown` вне поповера при `isOpen`);
   - в `DataTable.tsx` + `DataTable.module.css` добавлены условный рендер кнопок сортировки и фильтров (`isSortable`, `isFilterable && filterOptions`), колонки `showRowNumber` и `renderActions`, вывод ошибки и визуальная индикация загрузки (`opacity: 0.5` без блокировки контролов);
-  - заложен каркас `RenderActions.tsx` + `RenderActions.module.css` и подключён `<DataTable />` на странице `react/src/pages/Articles.tsx` (заложено для доработки после паузы W04: пагинация, пустое состояние `empty`, сквозной `getRowNumber`, привязка действий «Редактировать» / «Удалить» в `RenderActions`, форматирование ячеек `renderCell` и панель поиска в `toolbar`).
-- **Следующая сессия после новогодней паузы W04 (Пн, 04.01.2027, старт W05):** завершить мелкие доработки UI таблицы (пагинация, `empty`, `getRowNumber`, обработчики в `RenderActions`, `renderCell`, `toolbar`) и начать бэкенд-блок W05–W08 (`Node.js + PostgreSQL`: схема БД, миграции, сиды, `GET /api/data-table/config/articles`, `GET /api/data-table/data/articles`, `DELETE /api/articles/:id`).
-- **Далее (W09–W10, 1–19 фев 2027):** деплой каркаса фронта и бэка (W09) и подключение поля AI-поиска в `toolbar` таблицы (`POST /api/articles/ai-filter` в W10).
-- **Пост-R1 (после 28 февраля 2027):** перенос чистого ядра `shared/lib/table` во `vue/` без правок, создание Vue-адаптера и компонента таблицы, а также написание unit-тестов ядра.
+  - заложен каркас `Dropdown.tsx` + `Dropdown.module.css` и подключён `<DataTable />` на странице `react/src/pages/Articles.tsx`.
+- **Сессии 14–15 (Пн–Вт, 28–29.12.2026, старт блока W04–W05) — Выполнено:**
+  - выделен универсальный компонент `react/src/shared/ui/Dropdown/Dropdown.tsx` + `Dropdown.module.css` (автовыравнивание по правому краю `alignRight` через `useLayoutEffect` + `getBoundingClientRect()` со сбросом `isRightMode` при закрытии, закрытие по `pointerdown` вне компонента и `closeOnContentClick`);
+  - на `<Dropdown />` переведены `Filters.tsx` и `RenderActions.tsx` + `RenderActions.module.css`, управление сортировкой вынесено в `react/src/shared/ui/DataTable/components/Sort/Sort.tsx` + `Sort.module.css`;
+  - подключены глобальные стили в `react/src/index.css` (`font-family: Arial, sans-serif` и CSS-переменная `--color-active: #b40000`).
+- **Следующие сессии (Ср–Чт, 30–31.12.2026 + после новогоднего отдыха 1–7 янв с 08.01.2027):** завершить мелкие доработки UI таблицы (пагинация, `empty`, сквозной `getRowNumber`, обработчики в `RenderActions`, `renderCell`, `toolbar`) и начать бэкенд-блок (`Node.js + PostgreSQL`: схема БД, миграции, сиды, `GET /api/data-table/config/articles`, `GET /api/data-table/data/articles`, `DELETE /api/articles/:id`).
+- **Далее (февраль 2027):** деплой каркаса фронта и бэка (W09) и подключение поля AI-поиска в `toolbar` таблицы (`POST /api/articles/ai-filter` в W10).
+- **Пост-R1 (после начала марта 2027):** перенос чистого ядра `shared/lib/table` во `vue/` без правок, создание Vue-адаптера и компонента таблицы, а также написание unit-тестов ядра.

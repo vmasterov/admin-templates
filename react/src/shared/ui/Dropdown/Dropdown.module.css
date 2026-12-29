@@ -1,0 +1,37 @@
+.dropdown {
+    position: relative;
+}
+
+.alignRight {
+    right: 0;
+}
+
+.dropdownButton {
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.dropdownButtonActive {
+    color: var(--color-active);
+}
+
+.dropdownContent {
+    position: absolute;
+    border: 1px solid #000;
+    text-align: left;
+    z-index: 1;
+    background-color: #fff;
+    box-shadow: 1px 5px 10px rgba(0,0,0,0.3);
+}
+
+.dropdownItem {
+    white-space: nowrap;
+    padding: 5px 10px;
+    display: block;
+}
+
+.dropdownItem:hover {
+    background-color: #efefef;
+    cursor: pointer;
+}

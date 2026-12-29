@@ -1,44 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { Dropdown } from '@/shared/ui/Dropdown/Dropdown.tsx';
 import styles from './RenderActions.module.css';
 
 export function RenderActions() {
-  const [isRenderActionsOpen, setIsRenderActionsOpen] = useState<boolean>(false);
-
-  const renderActionsRef = useRef<HTMLDivElement | null>(null);
-
-  const toggleRenderActions = () => {
-    setIsRenderActionsOpen((prev) => !prev);
+  const handleEditClick = () => {
+    console.log('handleEditClick');
   };
 
-  const handleClickOutside = (event: PointerEvent) => {
-    if (renderActionsRef.current?.contains(event.target as Node)) {
-      return;
-    }
-
-    setIsRenderActionsOpen(false);
+  const handleDeleteClick = () => {
+    console.log('handleDeleteClick');
   };
-
-  useEffect(() => {
-    if (!isRenderActionsOpen) {
-      return;
-    }
-
-    document.addEventListener('pointerdown', handleClickOutside);
-
-    return () => document.removeEventListener('pointerdown', handleClickOutside);
-  }, [isRenderActionsOpen]);
 
   return (
-    <div ref={renderActionsRef} className={styles.renderAction}>
-      <button type="button" onClick={toggleRenderActions} className={styles.renderActionButton}>
-        ...
+    <Dropdown closeOnContentClick={true}>
+      <button className={styles.button} type="button" onClick={handleEditClick}>
+        Редактировать
       </button>
-      {isRenderActionsOpen && (
-        <div className={styles.renderActionContent}>
-          <button type="button">Редактировать</button>
-          <button type="button">Удалить</button>
-        </div>
-      )}
-    </div>
+      <button className={styles.button} type="button" onClick={handleDeleteClick}>
+        Удалить
+      </button>
+    </Dropdown>
   );
 }

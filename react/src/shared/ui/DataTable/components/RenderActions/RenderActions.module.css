@@ -1,5 +1,17 @@
-.renderAction {}
+.button {
+    margin: 0;
+    background: transparent;
+    width: 100%;
+    border: none;
+    white-space: nowrap;
+    padding: 5px 10px;
+    display: block;
+    font-weight: normal;
+    text-align: left;
+    font-size: 14px;
+}
 
-.renderActionButton {}
-
-.renderActionContent {}
+.button:hover {
+    background-color: #efefef;
+    cursor: pointer;
+}
