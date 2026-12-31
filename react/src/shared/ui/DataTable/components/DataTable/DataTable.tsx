@@ -2,6 +2,8 @@ import styles from './DataTable.module.css';
 import { Filters } from '@/shared/ui/DataTable/components';
 import type { IDataTableProps } from '../../types';
 import { Sort } from '@/shared/ui/DataTable/components/Sort/Sort.tsx';
+import { Pagination } from '@/shared/ui/DataTable/components/Pagination/Pagination.tsx';
+import { getRowNumber } from '@/shared/lib/table';
 
 export function DataTable<TData extends { id: number | string }>({
   rows,
@@ -15,7 +17,6 @@ export function DataTable<TData extends { id: number | string }>({
   onFilterChange,
   onPageChange,
   onLimitChange,
-  onDeleteRow,
   showRowNumber,
   toolbar,
   renderCell,
@@ -23,6 +24,7 @@ export function DataTable<TData extends { id: number | string }>({
 }: IDataTableProps<TData>) {
   return (
     <>
+      {toolbar && Boolean(columns?.length) && toolbar}
       {status === 'error' && error}
       <table className={styles.table}>
         <thead>
@@ -52,7 +54,11 @@ export function DataTable<TData extends { id: number | string }>({
         <tbody className={status === 'loading' ? styles.tbody : ''}>
           {rows.map((row, rowIndex) => (
             <tr key={row.id}>
-              {showRowNumber && <td className={styles.td}>{rowIndex + 1}</td>}
+              {showRowNumber && (
+                <td className={styles.td}>
+                  {getRowNumber(pagination.page, pagination.limit, rowIndex)}
+                </td>
+              )}
               {columns.map((column) => (
                 <td className={styles.td} key={column.id}>
                   {renderCell?.[column.name]
@@ -65,6 +71,18 @@ export function DataTable<TData extends { id: number | string }>({
           ))}
         </tbody>
       </table>
+
+      {Boolean(columns?.length) && rows.length === 0 && (
+        <div className={styles.emptyResult}>Ничего не найдено</div>
+      )}
+
+      {Boolean(columns?.length) && (
+        <Pagination
+          pagination={pagination}
+          onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
+        />
+      )}
     </>
   );
 }
