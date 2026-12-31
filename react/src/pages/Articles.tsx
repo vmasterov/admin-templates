@@ -4,7 +4,9 @@ import { fetchConfig } from '@/features/articles/api/fetchConfig';
 import { deleteArticle } from '@/features/articles/api/deleteArticle';
 import { DataTable } from '@/shared/ui/DataTable/components';
 import type { IArticleDTO } from '@/features/articles/types/article.type.ts';
-import { RenderActions } from '@/shared/ui/DataTable/components/RenderActions/RenderActions.tsx';
+import { RenderActions } from '@/features/articles/components/RenderActions/RenderActions.tsx';
+import { useNavigate } from 'react-router';
+import { Toolbar } from '@/features/articles/components/Toolbar/Toolbar.tsx';
 
 export function Articles() {
   const {
@@ -22,8 +24,10 @@ export function Articles() {
     deleteRow,
   } = useDataTable({ fetchData, fetchConfig, deleteRow: deleteArticle });
 
+  const navigate = useNavigate();
+
   const renderActions = (row: IArticleDTO) => {
-    return <RenderActions />;
+    return <RenderActions row={row} deleteRow={deleteRow} editRow={navigate} />;
   };
 
   return (
@@ -44,6 +48,7 @@ export function Articles() {
         onDeleteRow={deleteRow}
         showRowNumber
         renderActions={renderActions}
+        toolbar={<Toolbar />}
       />
     </>
   );

@@ -18,3 +18,9 @@
     gap: 5px;
     align-items: center;
 }
+
+.emptyResult {
+    margin: 20px 0;
+    font-size: 24px;
+    text-align: center;
+}
