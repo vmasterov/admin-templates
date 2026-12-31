@@ -1,6 +1,6 @@
 # HANDOFF — admin-templates
 
-Контекст учебного проекта для передачи между диалогами. Обновлён: 29.12.2026.
+Контекст учебного проекта для передачи между диалогами. Обновлён: 31.12.2026.
 
 ## Цель
 
@@ -22,7 +22,7 @@
 - `docs/<тема>.md` (сейчас `docs/routing.md`, `docs/data-table.md`) — детальный дизайн (RADIO), прогресс и решения по
   конкретному модулю (детали модуля хранятся там, в `HANDOFF.md` не дублируются).
 
-## ⚠ Текущий этап, график до R1 и срок (обновлено 29.12.2026)
+## ⚠ Текущий этап, график до R1 и срок (обновлено 31.12.2026)
 
 **Роутинг ОБЯЗАТЕЛЬНО закончить до 8 декабря 2026** (сдвиг на 1 неделю из-за потери недели при
 перенастройке инструментов; если не будет форс-мажоров) — **выполнено в срок (08.12.2026)**.
@@ -38,23 +38,27 @@
   - *Ср 23.12 (`3 / 5`):* завершён `useDataTable` (защита от гонок через `AbortController`, поддержка `signal` в `fetchData.ts`, сброс `page = PAGE`, `try / catch` в `deleteRow`, `IDataTableProps<TData>`).
   - *Чт 24.12 (`4 / 5`):* `filterOptions` из `mockDictionaries.ts` в `IColumnConfig` и `mockArticlesConfig.ts`, выбор CSS Modules (`*.module.css`), перенос UI-компонентов в `react/src/shared/ui/DataTable/components/` (`DataTable/DataTable.tsx`, `DataTable/DataTable.module.css`, `Filters/Filters.tsx`, `index.ts`), `TData extends { id: number | string }`, иконки сортировки (`↑` / `↓` / `↕`) и безопасный рендер ячеек.
   - *Пт 25.12 (`5 / 5`):* очищены типы чистого ядра `shared/lib/table/types/table.type.ts` от импортов React (`IDataTableProps` вынесен в `shared/ui/DataTable/types/`), завершён управляемый компонент `Filters.tsx` + `Filters.module.css` (чекбоксы, подсветка активного фильтра, закрытие по `pointerdown` при `isOpen`), добавлены `showRowNumber`, `renderActions`, условные контролы сортировки/фильтров и визуальный статус `loading` (`opacity: 0.5` без блокировки контролов) в `DataTable.tsx`, заложен каркас `RenderActions.tsx` и подключён `<DataTable />` на странице `Articles.tsx`.
-- **W04 (28–31 дек 2026) + старт W05 (8 янв 2027) — 5 рабочих сессий (перенос отдыха с 28 дек – 3 янв на 1–7 янв с сохранением общего бюджета 56 сессий):**
-  - *Пн 28.12 – Вт 29.12 (`2 / 5` выполнено):* выделен универсальный компонент `react/src/shared/ui/Dropdown/Dropdown.tsx` + `Dropdown.module.css` (позиционирование относительно правой границы экрана через `useLayoutEffect` + `getBoundingClientRect()`, сброс `isRightMode` при закрытии, закрытие по клику вне `pointerdown` и опциональное закрытие по клику на контент `closeOnContentClick`), на `Dropdown` переведены `Filters.tsx` и `RenderActions.tsx` (`RenderActions.module.css`), вынесен отдельный компонент сортировки `Sort.tsx` + `Sort.module.css`, подключены глобальные стили `react/src/index.css` с CSS-переменной `--color-active`.
-  - *Ср 30.12 – Чт 31.12 (`2` сессии) + Пт 8.01 (`1` сессия):* финализация мелких UI-деталей `DataTable` / `Articles.tsx` (пагинация, `empty`, `getRowNumber`, обработчики в `RenderActions`, `renderCell`, `toolbar`) и старт бэкенд-блока (теория HTTP/REST, архитектура Node.js, поднятие Fastify/Express + TS).
+- **W04 (28–31 дек 2026) — Выполнено (`4 / 4` рабочих сессии; `19 / 56` сессий Фазы 1 — 33.9%):**
+  - *Пн 28.12 – Вт 29.12 (`2 / 4`):* выделен универсальный компонент `react/src/shared/ui/Dropdown/Dropdown.tsx` + `Dropdown.module.css` (позиционирование относительно правой границы экрана через `useLayoutEffect` + `getBoundingClientRect()`, сброс `isRightMode` при закрытии, закрытие по клику вне `pointerdown` и опциональное закрытие по клику на контент `closeOnContentClick`), на `Dropdown` переведены `Filters.tsx` и `RenderActions.tsx` (`RenderActions.module.css`), вынесен отдельный компонент сортировки `Sort.tsx` + `Sort.module.css`, подключены глобальные стили `react/src/index.css` с CSS-переменной `--color-active`.
+  - *Ср 30.12 – Чт 31.12 (`2 / 4`):*
+    - реализован управляемый компонент пагинации `react/src/shared/ui/DataTable/components/Pagination/Pagination.tsx` + `Pagination.module.css` (кнопки «Назад» / «Вперёд», прямой ввод номера страницы через черновик `draft ?? pagination.page` со сбросом в `onBlur` и ограничением `maxPageNumber`, выбор лимита `5 / 10 / 30 / Все`) и подключён в `DataTable.tsx`;
+    - `RenderActions.tsx` перенесён в фичу `react/src/features/articles/components/RenderActions/`, подключена навигация на страницу редактирования через `buildPath('articleEdit', { id })` и удаление строки через `deleteRow`;
+    - создан каркас компонента поиска `react/src/features/articles/components/Toolbar/Toolbar.tsx` + `Toolbar.module.css` и передан в слот `toolbar` на странице `Articles.tsx` (принято решение не имитировать AI-поиск в моках, а подключить реальный эндпоинт на этапе W10).
 - **Новогодний отдых (1–7 янв 2027, пт–чт):** пауза в коде и контенте (только короткие повторы алгоритмов по 20 мин + ежедневный Anki).
-- **W05–W08 (28–31 дек + 8 янв – 3 фев, 20 сессий с коэффициентом `×2` на теорию и практику):**
-  - *Первая половина (10 сессий: 28–31 дек, 8 янв, 11–15 янв):* финализация UI-деталей `DataTable` / `Articles.tsx`; теория HTTP/REST, архитектура Node.js, поднятие Fastify/Express + TS; теория реляционных БД, подключение облачного PostgreSQL (Neon/Supabase); схема 4 таблиц (`categories`, `tags`, `articles`, `article_tags`), миграции, сиды; `GET /api/data-table/config/articles` и `DELETE /api/articles/:id`.
-  - *Вторая половина (10 сессий: 18–29 янв):* теория SQL (`JOIN`, `EXISTS`, `ILIKE`, `LIMIT/OFFSET`, индексы); параметризованный запрос `GET /api/data-table/data/articles` (фильтры, мультисортировка по белому списку, пагинация + `COUNT`); настройка CORS, переключение фронтенда с моков на реальный API и сквозная отладка.
-- **W09 (1–5 фев, 5 сессий):** деплой каркаса фронта и бэка (VPS/PaaS, Docker, env, GitHub Actions) до AI-фичи.
-- **W10 (8–19 фев, 10 сессий):** AI-фича (`POST /api/articles/ai-filter` — естественный язык → валидированные через Zod фильтры) и подключение поля AI-поиска в `toolbar` таблицы.
-- **W11 (22 фев – 1 мар, 6 сессий):** оформление `README.md`, обновление резюме, 5–8 калибровочных откликов + 2 буферные сессии на непредвиденные баги (финальный рубеж R1 сдвинут на 1–2 марта 2027 пропорционально переносу 4 рабочих дней).
+- **W05–W08 (8 янв – 3 фев, 18 оставшихся сессий блока бэкенда; всего 20 сессий с учётом 4 сессий W04):**
+  - *Первая половина (8 сессий: Пт 8 янв, 11–15 янв, 18–19 янв):* теория HTTP/REST, архитектура Node.js, поднятие Fastify/Express + TS; теория реляционных БД, подключение облачного PostgreSQL (Neon/Supabase); схема 4 таблиц (`categories`, `tags`, `articles`, `article_tags`), миграции, сиды; `GET /api/data-table/config/articles` и `DELETE /api/articles/:id`.
+  - *Вторая половина (10 сессий: 20 янв – 2 фев):* теория SQL (`JOIN`, `EXISTS`, `ILIKE`, `LIMIT/OFFSET`, индексы); параметризованный запрос `GET /api/data-table/data/articles` (фильтры, мультисортировка по белому списку, пагинация + `COUNT`); настройка CORS, переключение фронтенда с моков на реальный API и сквозная отладка (попутно добить мелкие штрихи `DataTable`: `getRowNumber` и заглушку `empty`).
+- **W09 (3–9 фев, 5 сессий):** деплой каркаса фронта и бэка (VPS/PaaS, Docker, env, GitHub Actions) до AI-фичи.
+- **W10 (10–23 фев, 10 сессий):** AI-фича (`POST /api/articles/ai-filter` — естественный язык → валидированные через Zod фильтры) и подключение поля AI-поиска в `Toolbar` таблицы.
+- **W11 (24 фев – 3 мар, 6 сессий):** оформление `README.md`, обновление резюме, 5–8 калибровочных откликов + 2 буферные сессии на непредвиденные баги.
 
 ### Осознанные сокращения в Фазе 1 (для учёта на пост-R1 этапе):
 1. **Перенос публикаций на Хабр (экономия 9 сессий):** Пост 1 (декабрь) и февральские статьи перенесены на весну/лето 2027 ради сохранения утренних слотов кода.
 2. **Облачный PostgreSQL (Neon/Supabase) + чистый `pg` с параметризованными SQL-запросами `$1, $2`:** отказ от локального Docker для БД и ORM/Query Builder (`Knex/Kysely/Drizzle`) ради прозрачного понимания SQL и экономии времени.
 3. **Отказ от ветки Vue (`vue/`), редактора статей (`/articles/create`, `/articles/:id/edit`), `/comments` и UI-полировки до R1:** вертикальный срез R1 строится на React; перенос `shared/lib/table` во Vue и остальные страницы уходят на пост-R1 этап.
 4. **Отказ от unit-тестов ядра `DataTable` на этапе сборки среза:** перенесены на этап полировки после R1.
-5. **Протокол Anki для бэкенда, деплоя и AI:** по итогам каждой теоретико-практической сессии (январь–февраль) ключевые вопросы и выводы фиксируются в специальный файл в репозитории Anki для ежедневного 30-минутного повторения.
+5. **Отказ от мок-реализации AI-поиска в `Toolbar`:** `Toolbar` остаётся UI-слотом до подключения реального LLM-эндпоинта в W10.
+6. **Протокол Anki для бэкенда, деплоя и AI:** по итогам каждой теоретико-практической сессии (январь–февраль) ключевые вопросы и выводы фиксируются в специальный файл в репозитории Anki для ежедневного 30-минутного повторения.
 
 ### Хронология выполненных сессий:
 - RADIO: R, A, D, I, O — полностью готовы (для роутинга).
@@ -115,15 +119,19 @@
   - Реализован управляемый компонент `Filters.tsx` + `Filters.module.css` (чекбоксы опций, подсветка активного фильтра `.filterButtonActive`, toggle открытия и закрытие по `pointerdown` вне поповера при `isOpen`).
   - В `DataTable.tsx` + `DataTable.module.css` добавлены условный рендер сортировки/фильтров по `isSortable` и `isFilterable && filterOptions`, колонки `showRowNumber` и `renderActions`, вывод ошибки и визуальная индикация загрузки (`opacity: 0.5` без блокировки контролов).
   - Заложен каркас `Dropdown.tsx` + `Dropdown.module.css` и подключён `<DataTable />` на странице `react/src/pages/Articles.tsx`.
-- Сессии 28–29.12.2026 (универсальный `Dropdown`, декомпозиция `Sort` и глобальные CSS-переменные, `2 / 5` блока W04–W05):
+- Сессии 28–29.12.2026 (универсальный `Dropdown`, декомпозиция `Sort` и глобальные CSS-переменные, `2 / 4` на W04):
   - Сдвинут график новогодней паузы на **1–7 января 2027** (рабочие слоты 28–31 декабря + возврат к работе с 8 января, общий бюджет 56 сессий сохранён без изменений).
   - Реализован универсальный UI-компонент `react/src/shared/ui/Dropdown/Dropdown.tsx` + `Dropdown.module.css`: автоматическое выравнивание по правому краю (`alignRight`) при выходе за правую границу экрана через `useLayoutEffect` + `getBoundingClientRect()` со сбросом `isRightMode` при закрытии, закрытие по клику вне (`pointerdown`) и опциональное закрытие при клике на внутренний контент (`closeOnContentClick`).
   - На `<Dropdown />` переведены `Filters.tsx` и `RenderActions.tsx` + `RenderActions.module.css` (поправлен cleanup `removeEventListener`); управление сортировкой в шапке таблицы вынесено в отдельный компонент `react/src/shared/ui/DataTable/components/Sort/Sort.tsx` + `Sort.module.css`.
   - В `react/src/index.css` задан базовый шрифт `Arial, sans-serif` и глобальная CSS-переменная `--color-active: #b40000` для единой подсветки активных контролов (`Sort`, `Dropdown`).
+- Сессии 30–31.12.2026 (закрытие W04 `4 / 4` — пагинация, `RenderActions` с роутером/удалением и слот `Toolbar` на `/articles`):
+  - Реализован компонент пагинации `react/src/shared/ui/DataTable/components/Pagination/Pagination.tsx` + `Pagination.module.css` (кнопки «Назад» / «Вперёд», прямой ввод номера страницы через черновик `draft ?? pagination.page` со сбросом в `onBlur` и ограничением `maxPageNumber`, селект лимита `5 / 10 / 30 / Все`) и подключён под таблицей в `DataTable.tsx`.
+  - Компонент `RenderActions.tsx` перенесён в фичу `react/src/features/articles/components/RenderActions/`, подключена навигация на страницу редактирования статьи (`buildPath('articleEdit', { id })` → `navigate`) и удаление строки через `deleteRow(row.id)`.
+  - Создан компонент-слот `react/src/features/articles/components/Toolbar/Toolbar.tsx` + `Toolbar.module.css` и передан в `toolbar={<Toolbar />}` на странице `react/src/pages/Articles.tsx` (принято решение не писать мок-логику для AI-поиска, а подключить реальный LLM-эндпоинт на этапе W10).
 - Мелкие улучшения на будущее по роутингу (не блокируют срез): вынести `createBrowserRouter` и
   `getMenuItems(routes)` на уровень модуля, заменить `<div onClick>` выхода в `Layout` на `<button>`.
 
-Порядок среза (согласован 12.11, уточнён 18.12, календарно сдвинут на 4 дня 29.12): RADIO среза и контракт API (1–2) → DataTable на мок-API (W03 + дошлифовка UI в конце декабря) → бэкенд Node.js + PostgreSQL (январь 2027) → деплой каркаса (начало февраля) → AI-фильтры (середина февраля) → финализация R1 (начало марта 2027).
+Порядок среза (согласован 12.11, уточнён 18.12, календарно сдвинут на 4 дня 29.12): RADIO среза и контракт API (1–2) → DataTable на мок-API (завершено 31.12.2026) → бэкенд Node.js + PostgreSQL (январь 2027, с 08.01) → деплой каркаса (начало февраля) → AI-фильтры (середина февраля) → финализация R1 (начало марта 2027).
 
 **Риск по бэкенду (учтён в `02-phase-1-dec-feb-2027-v2.md`):** оценка увеличена вдвое (`×2`, 20 сессий) с переходом на облачный PostgreSQL (Neon/Supabase) и чистый `pg` без ORM.
 
